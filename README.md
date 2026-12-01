@@ -3,7 +3,7 @@ UnrealLua is a Lua scripting plugin for the Unreal Engine 5.
 You can find a documentation in the [Wiki](../../wiki), though it is still very much incomplete (Work in progress!)
 
 WARNING: The current version is not yet ready for use.
-Expected date for first usable version: Late November 2026.
+Expected date for first usable version: Late December 2026.
 
 Main Features:
 - Plug and play, no complicated setup needed
