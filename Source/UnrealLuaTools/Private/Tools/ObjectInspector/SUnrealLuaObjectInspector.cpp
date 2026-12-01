@@ -53,7 +53,7 @@ void SUnrealLuaObjectInspector::Construct(const FArguments& InArgs)
 		.GameScreenAlignment(InArgs._GameScreenAlignment)
 		.InitiallyHidden(InArgs._InitiallyHidden)
 		.StartAsWindow(InArgs._StartAsWindow)
-		.DraggableInGameScreen(false)
+		.DockingMode(EDockableWindowDockingMode::DockRight)
 	);
 	
 	this->OnRequestEditLuaScriptValue = InArgs._OnRequestEditLuaScriptValue;
@@ -479,7 +479,6 @@ FReply SUnrealLuaObjectInspector::NotifyCreateDefaultLuaScriptButtonClicked()
 		{
 			FString popupMessage = "UClass not valid";
 			FMessageDialog::Open(EAppMsgCategory::Error, EAppMsgType::Ok, FText::FromString(popupMessage));
-			LUA_LOG_ERROR("%s", *popupMessage)
 		}
 	}
 	return FReply::Handled();

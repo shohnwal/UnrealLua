@@ -317,7 +317,7 @@ bool FLuaValueReplicator::ServerProcessValues(const double currentServerTime)
 						else
 						{
 							//Targeted Subobject property is not a FUObjectProperty. this is not supported! 
-							LUA_LOG_ERROR("Replicated subobject property %s is not a FUObjectProperty! This is not supported. Assigning nil value.", *repPropInfo->SubObject.ToString())
+							LUA_LOG_ERROR(this->OwningObject->GetWorld(), "Replicated subobject property %s is not a FUObjectProperty! This is not supported. Assigning nil value.", *repPropInfo->SubObject.ToString())
 							FLuaValue currentScriptValue{nullptr};
 							this->ServerProcessValue(currentScriptValue, currentItem);								
 						}

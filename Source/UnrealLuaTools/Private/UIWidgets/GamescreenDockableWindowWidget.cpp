@@ -9,6 +9,7 @@
 #include "UnrealEngine.h"
 #include "Components/SlateWrapperTypes.h"
 #include "Engine/UserInterfaceSettings.h"
+#include "EntitySystem/MovieSceneEntityManager.h"
 #include "Framework/MultiBox/MultiBoxBuilder.h"
 #include "Overlay/DragBoxPosition.h"
 #include "Session/UnrealLuaToolsSession.h"
@@ -37,7 +38,7 @@ void SGamescreenDockableWindowWidget::Construct(const FArguments& InArgs)
 	FLinearColor backgroundColor = InArgs._BackgroundColor.IsSet() ? InArgs._BackgroundColor.Get() : USlateThemeManager::Get().GetColor(EStyleColor::Panel);
 	this->Header = InArgs._Title;
 	this->ExternalWindowSizingRule = InArgs._ExternalWindowSizingRule;
-	this->bDraggableInViewport = InArgs._DraggableInGameScreen;
+	this->DockingMode = InArgs._DockingMode;
 	this->bMinimizableInViewport = InArgs._MinimizableInGameScreen;
 	this->Session = InArgs._Session.IsSet() ? InArgs._Session.Get() : nullptr;
 	this->AllowViewModeSwitch = InArgs._AllowViewModeSwitch;
@@ -414,7 +415,14 @@ void SGamescreenDockableWindowWidget::NotifyExternalWindowClosed(const TSharedRe
 
 EDockableWindowWidgetOnCloseExternalWindowBehavior SGamescreenDockableWindowWidget::GetOnCloseExternalWindowBehavior() const
 {
-	return EDockableWindowWidgetOnCloseExternalWindowBehavior::Remove;
+	if (this->Session.IsValid() && this->Session->GetGameInstance())
+	{
+		return EDockableWindowWidgetOnCloseExternalWindowBehavior::RedockOnMainScreenAndHide;
+	}
+	else
+	{
+		return EDockableWindowWidgetOnCloseExternalWindowBehavior::Remove;
+	}
 }
 
 EDockableWindowWidgetOnCloseGameScreenWidgetBehavior SGamescreenDockableWindowWidget::GetOnCloseGameScreenWidgetBehavior() const
@@ -483,7 +491,7 @@ void SGamescreenDockableWindowWidget::AddToViewport()
 
 	TSharedPtr<SConstraintCanvas> hostCanvas = this->Session->GetCanvas();
 	
-	if (this->bDraggableInViewport)
+	if (this->DockingMode == EDockableWindowDockingMode::Draggable)
 	{
 		TSharedPtr<SUnrealLuaDraggableBoxOverlay> overlay = nullptr;
 		if (this->DraggableOverlay.IsValid())
@@ -530,14 +538,47 @@ void SGamescreenDockableWindowWidget::AddToViewport()
 	}
 	else
 	{
-		hostCanvas->RemoveSlot(This);
-		hostCanvas->AddSlot()
-		[
-			This
-		]
-		.Anchors(this->GameScreenAnchors)
-		.Alignment(this->GameScreenAlignment)
-		.AutoSize(true);
+		if (this->DockingMode == EDockableWindowDockingMode::DockLeft)
+		{
+			TSharedPtr<SOverlay> overlay = this->Session->GetLeftOverlay();
+			overlay->AddSlot()
+			[
+				This
+			];
+			//hostCanvas->AddSlot()
+			//[
+			//	This
+			//]
+			//.Anchors(this->GameScreenAnchors)
+			//.Alignment(this->GameScreenAlignment)
+			//.AutoSize(true);	
+		}
+		else if (this->DockingMode == EDockableWindowDockingMode::DockRight)
+		{
+			TSharedPtr<SOverlay> overlay = this->Session->GetRightOverlay();
+			overlay->AddSlot()
+			[
+				This
+			];
+		}
+		else if (this->DockingMode == EDockableWindowDockingMode::DockCenter)
+		{
+			TSharedPtr<SOverlay> overlay = this->Session->GetCenterOverlay();
+			overlay->AddSlot()
+			.HAlign(HAlign_Fill)
+			.VAlign(VAlign_Bottom)
+			[
+				This
+			];
+		}
+		//hostCanvas->RemoveSlot(This);
+		//hostCanvas->AddSlot()
+		//[
+		//	This
+		//]
+		//.Anchors(this->GameScreenAnchors)
+		//.Alignment(this->GameScreenAlignment)
+		//.AutoSize(true);
 	}
 	this->IsInWindowChanged(false);
 }
@@ -549,13 +590,17 @@ void SGamescreenDockableWindowWidget::RemoveFromViewport()
 	//this->PseudoHeaderHBox->SetVisibility(EVisibility::Collapsed);
 	//this->PseudoHeaderHBox->SetEnabled(false);
 		
+	if (!this->Session.IsValid())
+	{
+		return;
+	}
 	TSharedPtr<SConstraintCanvas> hostCanvas = nullptr;
 	if (this->Session.IsValid())
 	{
 		hostCanvas = this->Session->GetCanvas();
 	}
 	
-	if (this->bDraggableInViewport)
+	if (this->DockingMode == EDockableWindowDockingMode::Draggable)
 	{
 		TSharedPtr<SUnrealLuaDraggableBoxOverlay> overlay = this->DraggableOverlay.Pin();
 		if (overlay.IsValid())
@@ -568,8 +613,36 @@ void SGamescreenDockableWindowWidget::RemoveFromViewport()
 			}
 		}				
 	}
+	else if (this->DockingMode == EDockableWindowDockingMode::DockLeft)
+	{
+		TSharedPtr<SOverlay> overlay = this->Session->GetLeftOverlay();
+		if (!overlay.IsValid())
+		{
+			return;
+		}
+		overlay->RemoveSlot(this->AsShared());
+	}
+	else if (this->DockingMode == EDockableWindowDockingMode::DockRight)
+	{
+		TSharedPtr<SOverlay> overlay = this->Session->GetRightOverlay();
+		if (!overlay.IsValid())
+		{
+			return;
+		}
+		overlay->RemoveSlot(this->AsShared());
+	}
+	else if (this->DockingMode == EDockableWindowDockingMode::DockCenter)
+	{
+		TSharedPtr<SOverlay> overlay = this->Session->GetCenterOverlay();
+		if (!overlay.IsValid())
+		{
+			return;
+		}
+		overlay->RemoveSlot(this->AsShared());
+	}
 	else
 	{
+		checkNoEntry();
 		if (hostCanvas.IsValid())
 		{
 			hostCanvas->RemoveSlot(this->AsShared());

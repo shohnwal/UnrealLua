@@ -39,7 +39,7 @@ namespace UnrealLua::PropertyHelper
 			LUA_LOG_WARNING("Attempting to write to read-only property %s", *prop->GetFullName())
 			if(!UUnrealLuaConfig::ShouldAllowWriteOnReadOnlyProperties())
 			{
-				LUA_LOG_ERROR("Can't write to read-only property %s", *prop->GetFullName())
+				LUA_LOG_ERROR(params.LuaValue.lua_state(), "Can't write to read-only property %s", *prop->GetFullName())
 				return;			
 			}
 		}
@@ -49,7 +49,7 @@ namespace UnrealLua::PropertyHelper
 		if(!interestingFlags) [[unlikely]]
 		{
 			//no overlapping match with any supported properties
-			LUA_LOG_ERROR("Can't set value for property %s, property type %s is not supported by UnrealLua", *prop->GetFullName(), *prop->GetCPPType())
+			LUA_LOG_ERROR(params.LuaValue.lua_state(), "Can't set value for property %s, property type %s is not supported by UnrealLua", *prop->GetFullName(), *prop->GetCPPType())
 			return;
 		}
 

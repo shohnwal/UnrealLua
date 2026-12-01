@@ -7,8 +7,10 @@
 #include "StructUtils/InstancedStruct.h"
 #include "Subsystems/EngineSubsystem.h"
 #include "Templates/SubclassOf.h"
+#include "Utility/LuaLogContext.h"
 #include "UnrealLuaTools.generated.h"
 
+struct FLuaLogContext;
 class UUnrealLuaToolsEditorSession;
 class SLuaNewDefaultScriptEditorWindow;
 class SLuaScriptEditor;
@@ -67,4 +69,8 @@ public:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UUnrealLuaToolsEditorSession> EditorSession = nullptr;
 #endif
+	void NotifyLuaLogMessage(FLuaLogContext logContext);
+	FOnLuaLogMessageDelegate& GetOnLuaLogEventDelegate();
+private:
+	FOnLuaLogMessageDelegate OnLuaLogEvent = {};
 };

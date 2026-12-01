@@ -16,7 +16,6 @@ extern "C" {
 #include "Utility/LuaLogMacros.h"
 #include "Reflection/FunctionDescr.h"
 #include "UnrealLua.h"
-#include "LuaCallHelpers/LuaCallContext.h"
 #include "Reflection/PropertyMapping.h"
 #include "UnrealOverrides/UnrealLuaOverrideUFunction.h"
 #include "UObjectRegistry/LuaUObjectItem.h"
@@ -232,7 +231,7 @@ namespace UnrealLua::LuaScriptCall
 	
 		if (!self.valid())
 		{
-			LUA_LOG_ERROR("Unable to call super function : self is not valid. Please use \":\" instead of \".\" when calling a function or manually pass 'self' as a parameter when using \".\"")
+			LUA_LOG_ERROR(L, "Unable to call super function : self is not valid. Please use \":\" instead of \".\" when calling a function or manually pass 'self' as a parameter when using \".\"")
 			return 0;
 		}
 
@@ -240,14 +239,14 @@ namespace UnrealLua::LuaScriptCall
 
 		if(!funcName.valid() || funcName.get_type() != sol::type::string)
 		{
-			LUA_LOG_ERROR("Unable to call super function : funcname is not a valid string.")
+			LUA_LOG_ERROR(L, "Unable to call super function : funcname is not a valid string.")
 			return 0;
 		}
 		
 		UObject* callTarget = UnrealLua::GetUObject(self);
 		if (!callTarget)
 		{
-			LUA_LOG_ERROR("Unable to call reflected function : Could not find valid UObject, neither as self nor as self[true]. Please use \".\" instead of \":\" when calling a function or manually pass 'self' as a parameter")
+			LUA_LOG_ERROR(L, "Unable to call reflected function : Could not find valid UObject, neither as self nor as self[true]. Please use \".\" instead of \":\" when calling a function or manually pass 'self' as a parameter")
 			return 0;
 		}
 		
@@ -388,7 +387,7 @@ namespace UnrealLua::LuaScriptCall
 			if(result.status() != sol::call_status::ok)
 			{
 				const std::string errStr = result.get<sol::error>().what();
-				LUA_LOG_ERROR("Error during Lua function override call %hs : \n%hs", funcName.c_str(), errStr.c_str());
+				LUA_LOG_ERROR(luaFunc.lua_state(), "Error during Lua function override call %hs : \n%hs", funcName.c_str(), errStr.c_str());
 			}
 			return;
 		}
@@ -489,7 +488,7 @@ namespace UnrealLua::LuaScriptCall
 			{
 				FName funcName = func->GetFName();
 				const std::string errStr = result.get<sol::error>().what();
-				LUA_LOG_ERROR("Error during Lua function override call %s : \n%hs", *funcName.ToString(), errStr.c_str());
+				LUA_LOG_ERROR(result.lua_state(), "Error during Lua function override call %s : \n%hs", *funcName.ToString(), errStr.c_str());
 			}
 			return;
 		}

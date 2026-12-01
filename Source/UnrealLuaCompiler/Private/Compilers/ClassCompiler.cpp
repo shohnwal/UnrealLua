@@ -82,7 +82,7 @@ UClass* UnrealLua::Compiler::CreateSkeletonClass(FUnrealLuaCompilerUClassPrototy
 	UObject* existing = FindObjectSafe<UObject>(destinationPackage, *newClassName);
 	if (existing)
 	{
-		LUA_LOG_ERROR("Can not compile Lua-Compiled UClass %s from file %s: A type with such a name already exists", *newClassName, *prototype.FileName);
+		LUA_LOG_ERROR(nullptr, "Can not compile Lua-Compiled UClass %s from file %s: A type with such a name already exists", *newClassName, *prototype.FileName);
 		return nullptr;
 	}
 	
@@ -95,7 +95,7 @@ UClass* UnrealLua::Compiler::CreateSkeletonClass(FUnrealLuaCompilerUClassPrototy
 	prototype.ParentClass = parentClass;
 	if (HasFieldNameConflicts(prototype.GetPropertyPrototypes(), prototype.GetFunctionPrototypes(), parentClass))
 	{
-		LUA_LOG_ERROR("Can not compile Lua-Compiled UClass %s from file %s: The class has a conflicting property name with a property or function of parent UClass %s!", *newClassName, *prototype.FileName, *GetNameSafe(parentClass));
+		LUA_LOG_ERROR(nullptr, "Can not compile Lua-Compiled UClass %s from file %s: The class has a conflicting property name with a property or function of parent UClass %s!", *newClassName, *prototype.FileName, *GetNameSafe(parentClass));
 		return nullptr;
 	}
 	UClass* newClass = NewObject<UClass>(destinationPackage, *newClassName, RF_Public | RF_Standalone | RF_MarkAsRootSet | RF_MarkAsNative /*| RF_Transient*/);

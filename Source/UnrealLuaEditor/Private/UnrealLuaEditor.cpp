@@ -1,7 +1,10 @@
 ﻿#include "UnrealLuaEditor.h"
 
 #include "ContentBrowserMenuContexts.h"
+#include "Editor.h"
+#include "LevelEditorMenuContext.h"
 #include "PropertyEditorModule.h"
+#include "Selection.h"
 #include "ToolMenuDelegates.h"
 #include "ToolMenus.h"
 #include "ToolMenuSection.h"
@@ -9,6 +12,7 @@
 #include "DetailsViews/LuaUObjectItemViewDetails.h"
 #include "DetailsViews/WatchedActorViewDetails.h"
 #include "DetailsViews/WeakStructViewDetails.h"
+#include "GameFramework/Actor.h"
 #include "ScriptFileTools/BlueprintEditorLuaScriptToolbar.h"
 #include "Subsystem/UnrealLuaTools.h"
 
@@ -87,7 +91,7 @@ void FUnrealLuaEditorModule::NotifyAllModuleLoadingPhasesComplete() const
 				}));
 
 				//Add action to section
-				InSection.AddEntry(FToolMenuEntry::InitMenuEntry(FName("CreateDefaultLuaScript"), FText::FromString("Create Lua Script File For Asset"), FText::FromString("Creates a default Lua script file in the Content/Lua/AssetDefault/<path> folder."), FSlateIcon(FAppStyle::Get().GetStyleSetName(), "MyIconName"), createLuaScriptFileAction));
+				InSection.AddEntry(FToolMenuEntry::InitMenuEntry(FName("CreateDefaultLuaScript"), FText::FromString("Create Lua Script File For Asset"), FText::FromString("Creates a default Lua script file in the Content/Lua/DefaultScript/ directory."), FSlateIcon(FAppStyle::Get().GetStyleSetName(), "MyIconName"), createLuaScriptFileAction));
 			}
 		}));
 	}
@@ -129,6 +133,37 @@ void FUnrealLuaEditorModule::NotifyAllModuleLoadingPhasesComplete() const
 			FUIAction(FExecuteAction::CreateLambda([]() {
 				UUnrealLuaTools::Get()->OpenLuaScriptEditorInUnrealEditor();
 			}))
+		));
+	}
+	
+	UToolMenu* actorContextMenu = UToolMenus::Get()->ExtendMenu("LevelEditor.ActorContextMenu");
+	if (actorContextMenu)
+	{
+		FToolMenuSection& section = actorContextMenu->AddSection("Scripting", LOCTEXT("Scripting", "Scriptiung"));
+		
+		section.AddEntry(FToolMenuEntry::InitMenuEntry(
+			FName("CreateDefaultLuaScript"),
+			FText::FromString("Edit Lua Script for Actor(s)"), 
+			FText::FromString("Create or Edit a default Lua script for the selected asset(s) in the Content/Lua/DefaultScript/ directory."), 
+			FSlateIcon(FAppStyle::Get().GetStyleSetName(), "MyIconName"),
+			FToolUIActionChoice(FExecuteAction::CreateLambda([]()
+				{
+					TArray<AActor*> selectedActors;
+					GEditor->GetSelectedActors()->GetSelectedObjects<AActor>(selectedActors);
+				
+					TSet<UClass*> selectedActorClasses {};
+					Algo::Transform(selectedActors, selectedActorClasses, [](AActor* actor)
+					{
+						return actor->GetClass();
+					});
+				
+					for (UClass* uclass : selectedActorClasses)
+					{
+						UUnrealLuaTools::Get()->ShowLuaScriptEditorCreateDefaultScript(uclass);
+					}
+				}
+			)
+			)
 		));
 	}
 }

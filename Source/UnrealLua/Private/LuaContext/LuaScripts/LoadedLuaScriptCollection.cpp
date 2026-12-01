@@ -174,10 +174,10 @@ bool ULoadedLuaScriptCollection::Reload()
     //if new script is bad, abort reload
     if(!reloadLoadResult.IsValid())
     {
-        LUA_LOG_ERROR("Reloaded Lua file %s invalid, aborting reload. Reasons:", *this->FileInfo.OriginalFileRequestPath);
+        LUA_LOG_ERROR(this->OwningContext->GetLuaThisState(), "Reloaded Lua file %s invalid, aborting reload. Reasons:", *this->FileInfo.OriginalFileRequestPath);
         for(auto& str : reloadLoadResult.ErrorMessages)
         {
-            LUA_LOG_ERROR("Reason : %s", *str)
+            LUA_LOG_ERROR(this->OwningContext->GetLuaThisState(), "Reason : %s", *str)
         }
         FDateTime currentTime = FDateTime::UtcNow();
 
@@ -296,7 +296,7 @@ FLuaRepLayout* ULoadedLuaScriptCollection::GetRepLayout()
     {
         if (index == FLuaRepLayout::ReplayoutOwnerIndex)
         {
-            LUA_LOG_ERROR("Too many replicated values in Rep layout for script %s!", *this->FileInfo.OriginalFileRequestPath)
+            LUA_LOG_ERROR(this->OwningContext->GetLuaThisState(), "Too many replicated values in Rep layout for script %s!", *this->FileInfo.OriginalFileRequestPath)
             break;
         }
         sol::object value_o = replicatedProps[index].get_or<sol::table>(sol::nil);

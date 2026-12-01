@@ -21,6 +21,7 @@
 #include "Widgets/Text/STextBlock.h"
 #include "UnrealLua.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
+#include "ContextMenu/LuaScriptEditorContextMenuBuilder.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "IntelliSense/Runs/LuaSyntaxTextRunVariablePeriodFieldAccessOperator.h"
@@ -57,6 +58,7 @@ void SLuaScriptEditorTextBox::Construct(const FArguments& InArgs)
 			[
 				SAssignNew(this->LuaScriptEditableTextBox, SMultiLineEditableTextBoxEx)
 					.Text(InArgs._Text)
+					.ShowLineNumbers(true)
 					.ClearTextSelectionOnFocusLoss(InArgs._ClearTextSelectionOnFocusLoss)
 					.Style(UnrealLuaTools::SlateStyles::GetEditableTextBoxStyle())
 					.OnTextChanged(this, &SLuaScriptEditorTextBox::NotifyTextChanged)
@@ -84,7 +86,7 @@ void SLuaScriptEditorTextBox::Construct(const FArguments& InArgs)
 				.AutoHeight()
 				[
 					SAssignNew(PrevRunInfoBox, STextBlock)
-					.Text(FText::AsCultureInvariant("new"))					
+					.Text(FText::AsCultureInvariant("new"))
 				]
 			]
 			+ SOverlay::Slot()
@@ -113,6 +115,7 @@ void SLuaScriptEditorTextBox::Construct(const FArguments& InArgs)
 						+SOverlay::Slot()
 						[
 							SAssignNew(IntelliSenseWidget, SLuaIntelliSenseWidget)
+							.OnItemSelected(this, &SLuaScriptEditorTextBox::ConfirmIntellisenseSelection)
 						]
 					)
 				]
@@ -139,6 +142,19 @@ void SLuaScriptEditorTextBox::Construct(const FArguments& InArgs)
 		]
 	];
 	this->IntellisenseMenuAnchor->SetIsOpen(false,false);
+	
+	//Hide the info boxes for now, may add an option to display them later
+	this->PrevRunInfoBox->SetVisibility(EVisibility::Hidden);
+	this->TypeInfoBox->SetVisibility(EVisibility::Hidden);
+	
+	UnrealLuaTools::SlateStyles::GetOnSyntaxHighlightingChangedDelegate().AddSPLambda(this, [this](bool bHighlightingEnabled)
+	{
+		this->Marshaller->SetSyntaxHighlightingEnabled(bHighlightingEnabled);
+		this->Marshaller->MakeDirty();
+		this->GetEditableText()->Refresh();
+	});
+	
+	this->LuaScriptEditableTextBox->UpdateLineNumbers();
 }
 
 
@@ -225,6 +241,7 @@ void SLuaScriptEditorTextBox::NotifyTextChanged(const FText& newText)
 	//UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::NotifyTextChanged"));
 	//this->UpdateVarText();
 	//this->UpdateVarText();
+	this->LuaScriptEditableTextBox->UpdateLineNumbers();
 	this->OnTextChanged.ExecuteIfBound(newText);
 }
 
@@ -326,14 +343,13 @@ void SLuaScriptEditorTextBox::UpdateVarText()
 
 FReply SLuaScriptEditorTextBox::OnKeyChar(const FGeometry& MyGeometry, const FCharacterEvent& InCharacterEvent)
 {
+	
 	if (InCharacterEvent.GetCharacter() == ':')
 	{
-		//UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::pressed colon"));
 		this->CheckForIntellisenseMenuForUFunctions();
 	}
 	else if (InCharacterEvent.GetCharacter() == '.')
 	{
-		//UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::pressed period"));
 		this->CheckForIntellisenseMenuForProperties();
 	}
 	else if (TChar<TCHAR>::IsIdentifier(InCharacterEvent.GetCharacter()))
@@ -358,12 +374,12 @@ FReply SLuaScriptEditorTextBox::NotifyKeyDown(const FGeometry& geometry, const F
 	{
 		if (keyEvent.GetKey() == EKeys::Up)
 		{
-			this->MoveIntellisenseSelectionUp();
+			this->MoveIntellisenseSelection(ELuaIntellisenseMoveSelectionDirection::Up);
 			return FReply::Handled();
 		}
 		else if (keyEvent.GetKey() == EKeys::Down)
 		{
-			this->MoveIntellisenseSelectionDown();
+			this->MoveIntellisenseSelection(ELuaIntellisenseMoveSelectionDirection::Down);
 			return FReply::Handled();
 		}
 		else if (keyEvent.GetKey() == EKeys::Left)
@@ -389,6 +405,16 @@ FReply SLuaScriptEditorTextBox::NotifyKeyDown(const FGeometry& geometry, const F
 		else if (keyEvent.GetKey() == EKeys::BackSpace)
 		{
 			this->CloseIntellisenseSelection2();
+			return FReply::Handled();
+		}
+		else if (keyEvent.GetKey() == EKeys::PageDown)
+		{
+			this->MoveIntellisenseSelection(ELuaIntellisenseMoveSelectionDirection::Down, true);
+			return FReply::Handled();
+		}
+		else if (keyEvent.GetKey() == EKeys::PageUp)
+		{
+			this->MoveIntellisenseSelection(ELuaIntellisenseMoveSelectionDirection::Up, true);
 			return FReply::Handled();
 		}
 	}
@@ -478,6 +504,7 @@ void SLuaScriptEditorTextBox::Tick(const FGeometry& AllottedGeometry, const doub
 				{
 					if (!this->IntelliSenseWidget->FilterResults(variableRun->Variable->VariableName))
 					{
+						//LUA_LOG("Filter didn't find anything for var name %s, closing intellisenseselection", *variableRun->Variable->VariableName)
 						this->CloseIntellisenseSelection();
 					}
 				}
@@ -488,7 +515,7 @@ void SLuaScriptEditorTextBox::Tick(const FGeometry& AllottedGeometry, const doub
 
 void SLuaScriptEditorTextBox::CheckForIntellisenseMenuForProperties()
 {
-	UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::CheckForIntellisenseMenu from Layout change"));
+	//UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::CheckForIntellisenseMenuForProperties"));
 	TSharedPtr<const IRun> run = this->LuaScriptEditableTextBox->GetRunUnderCursor();
 	if (run.IsValid() && run->GetRunInfo().Name == FUnrealLuaSyntaxTextRun::RunInfoName)
 	{
@@ -496,9 +523,9 @@ void SLuaScriptEditorTextBox::CheckForIntellisenseMenuForProperties()
 		TSharedPtr<const FUnrealLuaSyntaxTextRun> syntaxRun = StaticCastSharedPtr<const FUnrealLuaSyntaxTextRun>(run);
 		if (syntaxRun.IsValid() && syntaxRun->IsRunType(ELuaSyntaxTextRunType::Variable))
 		{
-			UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::UpdateVarText should open menu now"));
+			//UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::UpdateVarText should open menu now"));
 			TSharedPtr<const FLuaSyntaxTextRunVariable> variableRun = StaticCastSharedPtr<const FLuaSyntaxTextRunVariable>(syntaxRun);
-			if (variableRun->CanIndex())
+			if (variableRun.IsValid() && variableRun->Can__Index())
 			{
 				const TSharedPtr<FUnrealLuaSyntaxVariable>& var = variableRun->Variable;
 				
@@ -529,18 +556,23 @@ void SLuaScriptEditorTextBox::CheckForIntellisenseMenuForProperties()
 				}
 				if (this->IntellisenseMenuAnchor->IsOpen())
 				{
-					this->IntelliSenseWidget->FilterResults(variableRun->GetVariableName());
+					//this->IntelliSenseWidget->FilterResults(variableRun->GetVariableName());
 				}
 			}
 		}
 		else if (syntaxRun.IsValid() && syntaxRun->IsRunType(ELuaSyntaxTextRunType::Period))
 		{
-			UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::UpdateVarText should open menu now"));
 			TSharedPtr<const FLuaSyntaxTextRunVariable> variableRun = StaticCastSharedPtr<const FLuaSyntaxTextRunVariable>(syntaxRun);
-			if (variableRun->CanIndex())
+			if (variableRun.IsValid() && variableRun->Can__Index())
 			{
 				const TSharedPtr<FUnrealLuaSyntaxVariable>& var = variableRun->Variable;
 				
+				if (!var.IsValid())
+				{
+					UE_LOG(LogTemp, Log, TEXT("var not valid!"));
+					return;
+				}
+				//UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::CheckForIntellisenseMenuForProperties for var %s"), *var->VariableName);
 				if (this->Session.IsValid())
 				{
 					if (!var->IsResolved())
@@ -568,7 +600,7 @@ void SLuaScriptEditorTextBox::CheckForIntellisenseMenuForProperties()
 				}
 				if (this->IntellisenseMenuAnchor->IsOpen())
 				{
-					this->IntelliSenseWidget->FilterResults(variableRun->GetVariableName());
+					//this->IntelliSenseWidget->FilterResults(var->VariableName);
 				}
 			}
 		}
@@ -592,10 +624,12 @@ void SLuaScriptEditorTextBox::CheckPreviousForIntellisenseMenuForProperties()
 				if (periodRun->HasPreviousRunType(ELuaSyntaxTextRunType::Variable))
 				{
 					TSharedPtr<FLuaSyntaxTextRunVariable> variableRun = periodRun->PreviousAs<FLuaSyntaxTextRunVariable>();
-					if (variableRun->CanIndex())
+					if (variableRun.IsValid() && variableRun->Can__Index())
 					{
 						const TSharedPtr<FUnrealLuaSyntaxVariable>& var = variableRun->Variable;
 				
+						//UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::CheckPreviousForIntellisenseMenuForProperties for var %s"), *var->VariableName);
+						
 						if (this->Session.IsValid())
 						{
 							if (!var->IsResolved())
@@ -631,7 +665,7 @@ void SLuaScriptEditorTextBox::CheckPreviousForIntellisenseMenuForProperties()
 
 void SLuaScriptEditorTextBox::CheckForIntellisenseMenuForUFunctions()
 {
-	UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::CheckForIntellisenseMenu from Layout change"));
+	//UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::CheckForIntellisenseMenuForUFunctions"));
 	this->UpdateVarText();
 	TSharedPtr<const IRun> run = this->LuaScriptEditableTextBox->GetRunUnderCursor();
 	if (run.IsValid() && run->GetRunInfo().Name == FUnrealLuaSyntaxTextRun::RunInfoName)
@@ -640,9 +674,9 @@ void SLuaScriptEditorTextBox::CheckForIntellisenseMenuForUFunctions()
 		TSharedPtr<const FUnrealLuaSyntaxTextRun> syntaxRun = StaticCastSharedPtr<const FUnrealLuaSyntaxTextRun>(run);
 		if (syntaxRun.IsValid() && syntaxRun->IsRunType(ELuaSyntaxTextRunType::Variable))
 		{
-			UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::UpdateVarText should open menu now"));
+			//UE_LOG(LogTemp, Log, TEXT("SLuaScriptEditorTextBox::UpdateVarText should open menu now"));
 			TSharedPtr<const FLuaSyntaxTextRunVariable> variableRun = StaticCastSharedPtr<const FLuaSyntaxTextRunVariable>(syntaxRun);
-			if (variableRun->CanIndex())
+			if (variableRun->Can__Index())
 			{
 				const TSharedPtr<FUnrealLuaSyntaxVariable>& var = variableRun->Variable;
 				if (!var->IsResolved())
@@ -667,7 +701,7 @@ void SLuaScriptEditorTextBox::ShowIntellisenseMenuWithFieldsFor(UStruct* ustruct
 {
 	if (this->IntelliSenseWidget->ShowPropertiesOfStruct(ustruct))
 	{
-		UE_LOG(LogTemp, Log, TEXT("Open intellisense menu"));
+		//UE_LOG(LogTemp, Log, TEXT("Open intellisense menu"));
 		this->IntellisenseMenuAnchor->SetIsOpen(true, false);
 	}
 }
@@ -676,24 +710,16 @@ void SLuaScriptEditorTextBox::ShowIntellisenseMenuWithFunctionsFor(UClass* uclas
 {
 	if (this->IntelliSenseWidget->ShowUFunctionsOfUClass(uclass))
 	{
-		UE_LOG(LogTemp, Log, TEXT("Open intellisense menu"));
+		//UE_LOG(LogTemp, Log, TEXT("Open intellisense menu"));
 		this->IntellisenseMenuAnchor->SetIsOpen(true, false);
 	}
 }
 
-void SLuaScriptEditorTextBox::MoveIntellisenseSelectionUp()
+void SLuaScriptEditorTextBox::MoveIntellisenseSelection(ELuaIntellisenseMoveSelectionDirection direction, bool fullPage)
 {
 	if (this->IntellisenseMenuAnchor->IsOpen())
 	{
-		this->IntelliSenseWidget->MoveSelectionUp();
-	}
-}
-
-void SLuaScriptEditorTextBox::MoveIntellisenseSelectionDown()
-{
-	if (this->IntellisenseMenuAnchor->IsOpen())
-	{
-		this->IntelliSenseWidget->MoveSelectionDown();
+		this->IntelliSenseWidget->MoveSelection(direction, fullPage);
 	}
 }
 
@@ -702,30 +728,35 @@ void SLuaScriptEditorTextBox::ConfirmIntellisenseSelection()
 	if (this->IntellisenseMenuAnchor->IsOpen())
 	{
 		FString selected = this->IntelliSenseWidget->GetCurrentlySelectedItem();
-		if (!selected.IsEmpty())
-		{
-			auto run = this->GetEditableText()->GetRunUnderCursor();
-			if (run.IsValid() && run->GetRunInfo().Name == FUnrealLuaSyntaxTextRun::RunInfoName)
-			{
-				//we have an unreallua run
-				TSharedPtr<const FUnrealLuaSyntaxTextRun> syntaxRun = StaticCastSharedPtr<const FUnrealLuaSyntaxTextRun>(run);
-				if (syntaxRun.IsValid() && syntaxRun->IsRunType(ELuaSyntaxTextRunType::Variable))
-				{
-					FTextLocation cursorLocation = this->GetEditableText()->GetCursorLocation();
-					FTextRange range = run->GetTextRange();
-					FTextLocation selectbegin = { cursorLocation.GetLineIndex(), range.BeginIndex};
-				
-					this->GetEditableText()->GoTo(selectbegin);
-				
-					FTextLocation selectend = {cursorLocation.GetLineIndex(), range.EndIndex};
-					this->GetEditableText()->SelectText(selectbegin, selectend);	
-				}
-			}
-			this->GetEditableText()->InsertTextAtCursor(selected);
-			this->CheckForIntellisenseMenuForProperties();
-		}
-		this->IntellisenseMenuAnchor->SetIsOpen(false);
+		this->ConfirmIntellisenseSelection(selected);
 	}
+}
+
+void SLuaScriptEditorTextBox::ConfirmIntellisenseSelection(FString propertyName)
+{
+	if (!propertyName.IsEmpty())
+	{
+		auto run = this->GetEditableText()->GetRunUnderCursor();
+		if (run.IsValid() && run->GetRunInfo().Name == FUnrealLuaSyntaxTextRun::RunInfoName)
+		{
+			//we have an unreallua run
+			TSharedPtr<const FUnrealLuaSyntaxTextRun> syntaxRun = StaticCastSharedPtr<const FUnrealLuaSyntaxTextRun>(run);
+			if (syntaxRun.IsValid() && syntaxRun->IsRunType(ELuaSyntaxTextRunType::Variable))
+			{
+				FTextLocation cursorLocation = this->GetEditableText()->GetCursorLocation();
+				FTextRange range = run->GetTextRange();
+				FTextLocation selectbegin = { cursorLocation.GetLineIndex(), range.BeginIndex};
+				
+				this->GetEditableText()->GoTo(selectbegin);
+				
+				FTextLocation selectend = {cursorLocation.GetLineIndex(), range.EndIndex};
+				this->GetEditableText()->SelectText(selectbegin, selectend);	
+			}
+		}
+		this->GetEditableText()->InsertTextAtCursor(propertyName);
+		this->CheckForIntellisenseMenuForProperties();
+	}
+	this->IntellisenseMenuAnchor->SetIsOpen(false);
 }
 
 void SLuaScriptEditorTextBox::CloseIntellisenseSelection()

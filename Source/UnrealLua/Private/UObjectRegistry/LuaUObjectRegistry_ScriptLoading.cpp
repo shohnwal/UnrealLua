@@ -14,6 +14,12 @@
 bool UnrealLua::UObjectRegistry::LoadLuaScript(UObject* obj, bool bForceReload)
 {
 	verify(IsInGameThread())
+	
+	if (!UUnrealLuaEngineSubsystem::IsGameSessionActive())
+	{
+		return false;
+	}
+	
 	if(!IsValid(obj))
 	{
 		return false;
@@ -25,15 +31,10 @@ bool UnrealLua::UObjectRegistry::LoadLuaScript(UObject* obj, bool bForceReload)
 		return false;
 	}
 	
-	if (!UUnrealLuaEngineSubsystem::IsGameSessionActive())
-	{
-		return false;
-	}
-	
 	TScriptInterface<ILuaContext> ctx = UUnrealLuaUtility::GetLuaContext(obj);
 	if(!ctx)
 	{
-		LUA_LOG("%s : No lua context running ", *GetPathNameSafe(obj))
+		LUA_LOG_WARNING("Attempting to load Lua script for %s, but no lua context is running ", *GetPathNameSafe(obj))
 		return false;
 	}
 	
@@ -43,14 +44,18 @@ bool UnrealLua::UObjectRegistry::LoadLuaScript(UObject* obj, bool bForceReload)
 bool UnrealLua::UObjectRegistry::LoadLuaScriptInternal(UObject* obj, bool bIsReloading, TScriptInterface<ILuaContext>& ictx)
 {
 	//LUA_LOG("trying to load lua script for %s", *GetFullNameSafe(obj))
-	
 	UUnrealLuaUObjectRegistry* registry = UUnrealLuaUObjectRegistry::Get();
 	
 	FLuaOverriddenClassInfo* overrideInfo = registry->GetOverrideRegistry().GetOverridenClassInfo(obj->GetClass()); 
 	if(!overrideInfo)
 	{
 		//No info about that class being overridable
-		LUA_LOG_WARNING("Can not load LuaScript for %s of class %s: No override class info found.", *GetFullNameSafe(obj), *GetFullNameSafe(obj->GetClass()))
+		
+		//@TODO Decide: This is not necessarily worthy of a warning:
+		// UUnrealLuaGameWorldSubsystem::OnWorldBeginPlay calls UnrealLua::UObjectRegistry::LoadLuaScriptsForNetLoadActors
+		// for all already existing actors in the level, so there will be plents of actors which won't find a Lua script
+		//LUA_LOG_WARNING("Can not load LuaScript for %s of class %s: No override class info found.", *GetFullNameSafe(obj), *GetFullNameSafe(obj->GetClass()))
+		
 		return false;
 	}
 
@@ -60,9 +65,9 @@ bool UnrealLua::UObjectRegistry::LoadLuaScriptInternal(UObject* obj, bool bIsRel
 	//a few debug safety checks
 	verify(item.Object == obj);
 	verify(IsValid(item.Object));
-	verify(IsValid(obj));
 	//this shouldn't happen, because we checked for UField-types above
 	verify(!item.bIsMetaItem)
+	
 	//Metadata should already be properly set up and linked by getting the FLuaUObjectItem above
 	FLuaUObjectItem& baseItem = registry->GetMetaObjectItem(obj->GetClass());
 	
@@ -157,11 +162,7 @@ bool UnrealLua::UObjectRegistry::LoadLuaScriptsForNetLoadActors(UWorld* world, b
 		AActor* actor = *It;
 		if(actor->bNetStartup)
 		{
-			//@TODO : What about actors that are not ULuaScriptable but are designated Lua-compatible via LuaConfig?
-			//if(actor->Implements<ULuaScriptable>())
-			{
-				UnrealLua::UObjectRegistry::LoadLuaScriptInternal(actor, false, ctx);
-			}	
+			UnrealLua::UObjectRegistry::LoadLuaScriptInternal(actor, false, ctx);
 		}
 	}
 	return true;

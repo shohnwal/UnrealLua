@@ -109,7 +109,7 @@ namespace UnrealLua::Compiler
 			if (fileNameToContentMap.Contains(fullFilePath))
 			{
 				success = false;
-				LUA_LOG_ERROR("Duplicate compiled Lua file name!: %s", *fullFilePath);
+				LUA_LOG_ERROR(nullptr, "Duplicate compiled Lua file name!: %s", *fullFilePath);
 				break;
 			}
 			
@@ -130,14 +130,14 @@ namespace UnrealLua::Compiler
 					const FString& fileContent = item.Value;
 					if (!FFileHelper::SaveStringToFile(*fileContent, *filePath))
 					{
-						LUA_LOG_ERROR("Could not save compiled type backup for filepath %s!", *filePath);
+						LUA_LOG_ERROR(nullptr, "Could not save compiled type backup for filepath %s!", *filePath);
 						break;
 					}				
 				}
 			}
 			else
 			{
-				LUA_LOG_ERROR("Unable to create backup directory %s for Lua-compiled types!\nIs the project directory read-only?",*compiledBackupPath)
+				LUA_LOG_ERROR(nullptr, "Unable to create backup directory %s for Lua-compiled types!\nIs the project directory read-only?",*compiledBackupPath)
 			}
 
 		}

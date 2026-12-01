@@ -25,6 +25,7 @@ public class UnrealLuaEditor : ModuleRules
                 "Slate",
                 "SlateCore",
                 "UnrealEd",
+                "LevelEditor"
             }
         );
     }

@@ -46,7 +46,7 @@ void FLuaScriptArray::AddReferencedObjects(FReferenceCollector& Collector)
 	{
 		return;
 	}
-	if (!this->IsEmpty())
+	if (this->IsEmpty())
 	{
 		return;
 	}
@@ -432,7 +432,7 @@ void FLuaArray::Copy(FScriptArray* destArray, FProperty* destInnerProp, const FS
 {
 	if(!destInnerProp->SameType(srcInnerProp))
 	{
-		LUA_LOG_ERROR("Can't copy Lua arrays of different inner type %s and %s!", *destInnerProp->GetCPPType(), *srcInnerProp->GetCPPType())
+		LUA_LOG_ERROR(nullptr, "Can't copy Lua arrays of different inner type %s and %s!", *destInnerProp->GetCPPType(), *srcInnerProp->GetCPPType())
 		return;
 	}
 	FScriptArrayHelper SrcArrayHelper = FScriptArrayHelper::CreateHelperFormInnerProperty(srcInnerProp, srcArray);
@@ -721,7 +721,7 @@ sol::object FLuaArray::Lua_Get(int32 index, sol::this_state lua)
 	LuaToTArrayIndexCorrection(index);
 	if (!this->IsValidIndex(index))
 	{
-		LUA_LOG_ERROR("Array Get : Lua index %d (C index: %d) out of range", index+1, index)
+		LUA_LOG_ERROR(lua, "Array Get : Lua index %d (C index: %d) out of range", index+1, index)
 		return sol::nil;
 	}
 	FProperty* inner = this->GetInner();
@@ -739,7 +739,7 @@ sol::object FLuaArray::Lua_Set(int32 index, sol::object value_o, sol::this_state
 	LuaToTArrayIndexCorrection(index);
 	if (!this->IsValidIndex(index))
 	{
-		LUA_LOG_ERROR("Array Set : Lua index %d (C index: %d) out of range", index+1, index)
+		LUA_LOG_ERROR(lua, "Array Set : Lua index %d (C index: %d) out of range", index+1, index)
 		return sol::nil;
 	}
 	FProperty* inner = this->GetInner();
@@ -775,7 +775,7 @@ void FLuaArray::Lua__RemoveAt(int32 index) const
 	LuaToTArrayIndexCorrection(index);
 	if (!this->IsValidIndex(index))
 	{
-		LUA_LOG_ERROR("Array get index %d out of range", index)
+		LUA_LOG_ERROR(nullptr, "Array get index %d out of range", index)
 		return;
 	}
 	FScriptArrayHelper helper{nullptr, this->GetScriptArray()};

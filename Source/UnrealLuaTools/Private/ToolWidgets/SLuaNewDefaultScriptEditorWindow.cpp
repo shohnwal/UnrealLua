@@ -66,7 +66,7 @@ void SLuaNewDefaultScriptEditorWindow::Construct(const FArguments& InArgs)
 	.GameScreenAlignment(InArgs._GameScreenAlignment)
 	.InitiallyHidden(InArgs._InitiallyHidden)
 	.StartAsWindow(InArgs._StartAsWindow)
-	.DraggableInGameScreen(true)
+	.DockingMode(EDockableWindowDockingMode::Draggable)
 	);
 	
 	this->WindowBodyVBox->AddSlot()

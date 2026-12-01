@@ -31,7 +31,7 @@ void SUnrealLuaConfigEditor::Construct(const FArguments& InArgs)
 	.InitiallyHidden(true)
 	.StartAsWindow(false)
 	.ExternalWindowSizingRule(ESizingRule::Autosized)
-	.DraggableInGameScreen(true)
+	.DockingMode(EDockableWindowDockingMode::Draggable)
 	);
 	
 	TSharedPtr<SHorizontalBox> ContentHBox;

@@ -51,10 +51,10 @@ bool UnrealLua::Compiler::HasFieldNameConflicts(const TArray<FUnrealLuaCompilerU
 	
 	if(!conflictingNames.IsEmpty())
 	{
-		LUA_LOG_ERROR("Conflicting property- or function name(s):")
+		LUA_LOG_ERROR(nullptr, "Conflicting property- or function name(s):")
 		for (const auto& conflictingName : conflictingNames)
 		{
-			LUA_LOG_ERROR("%s", *conflictingName.ToString())
+			LUA_LOG_ERROR(nullptr, "%s", *conflictingName.ToString())
 		}
 		return true;
 	}
@@ -288,7 +288,7 @@ namespace UnrealLua::Compiler
 		if (!prototype.PropertyCompilerEvaluatedType.valid())
 		{
 			std::string propType = UnrealLua::LuaTypes::TypeInfo::UTypeInternal(prototype.PropertyCompilerEvaluatedType, true, -1); 
-			LUA_LOG_ERROR("Invalid or unknown type in property %s : %hs", *prototype.GetTypeNameString(), propType.c_str())
+			LUA_LOG_ERROR(nullptr, "Invalid or unknown type in property %s : %hs", *prototype.GetTypeNameString(), propType.c_str())
 			return nullptr;			
 		}
 		std::string propType = UnrealLua::LuaTypes::TypeInfo::UTypeInternal(typeToUse, true, -1);

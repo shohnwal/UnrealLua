@@ -19,6 +19,7 @@
 #include "Input/LuaUObjectInputOverrides.h"
 #include "LuaValue/LuaScriptValue.h"
 #include "LuaContext/ScopedLuaContext.h"
+#include "SubSystem/UnrealLuaEngineSubsystem.h"
 #include "UObjectRegistry/LuaUObjectRegistry.h"
 #include "UObjectRegistry/UnrealLuaUObjectRegistry.h"
 
@@ -125,7 +126,7 @@ void FLuaUObjectItem::Reset()
 	UnrealLua::UObjectRegistry::RemoveUsedItem(this);
 	this->RemoveLuaScript();
 	//LUA_LOG("Invalidating FLuaUObjectItem %s", *this->ObjectName.ToString())
-	this->EmptyAllLuaScriptValues();;
+	this->EmptyAllLuaScriptValues(UUnrealLuaEngineSubsystem::IsGameSessionActive());
 	//this->LuaSelfCache.Reset();
 	this->bIsMetaItem = false;
 	this->PropertyMapping.Reset();

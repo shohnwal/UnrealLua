@@ -111,6 +111,13 @@ FLuaConfigEditorBodyTemplate SUnrealLuaConfigEditor::MakeBodyTemplate(EConfigBod
 				UUnrealLuaConfig::GetConfigPropertyDescriptionForPropertyName(GET_MEMBER_NAME_CHECKED(FUnrealLuaConfigData, bSelfTestOnStartup))
 				},
 			{
+				"Pause game on Lua error", 
+				SNew(SCheckBox)
+				.IsChecked_Lambda([this](){ return this->TempConfigData.bPauseOnLuaError ? ECheckBoxState::Checked : ECheckBoxState::Unchecked;})
+				.OnCheckStateChanged_Lambda([this](ECheckBoxState checkState) { this->TempConfigData.bPauseOnLuaError = checkState == ECheckBoxState::Checked; }),
+				UUnrealLuaConfig::GetConfigPropertyDescriptionForPropertyName(GET_MEMBER_NAME_CHECKED(FUnrealLuaConfigData, bPauseOnLuaError))
+				},
+			{
 				"Enable UnrealLua Compiler", 
 				SNew(SCheckBox)
 				.IsChecked_Lambda([this](){ return this->TempConfigData.bCompilerEnabled ? ECheckBoxState::Checked : ECheckBoxState::Unchecked;})

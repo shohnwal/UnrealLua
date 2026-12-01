@@ -255,11 +255,20 @@ void UUnrealLuaGameWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 	
 	verify(this->LuaContext);
-
-	this->bHasBegunPlay = true;
 	
 	UnrealLua::UObjectRegistry::LoadLuaScript(this, false);
 
+	//First load all actors lua scripts
+	//Then let GameInstance begin play
+	//Then let this WorldSubsystem begin play
+	//After this function returns, all Actors will BeginPlay
+	
+	//Actors already placed in the map won't have their ConstructScript called
+	//->Need to manually load Lua scripts for those
+	UnrealLua::UObjectRegistry::LoadLuaScriptsForNetLoadActors(this->GetWorld(), false);
+
+	this->bHasBegunPlay = true;
+	
 	if(UGameInstance* gi = this->GetWorld()->GetGameInstance())
 	{
 		if(UGameLuaContext* ctx = gi->GetSubsystem<UGameLuaContext>())
@@ -267,12 +276,8 @@ void UUnrealLuaGameWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			ctx->NotifyWorldBeginPlay();
 		}
 	}
-
+	
 	this->ReceiveBeginPlay();
-
-	//Actors already placed in the map won't have their ConstructScript called
-	//->Need to manually load Lua scripts for those
-	UnrealLua::UObjectRegistry::LoadLuaScriptsForNetLoadActors(this->GetWorld(), false);
 	
 	this->OnLuaReady.Broadcast();
 	this->OnLuaReady.Clear();

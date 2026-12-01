@@ -8,7 +8,7 @@
 /**
  * 
  */
-struct UNREALLUA_API FLuaUEnumEntry// : public FLuaGCObject
+struct alignas(8) UNREALLUA_API FLuaUEnumEntry// : public FLuaGCObject
 {
 	FLuaUEnumEntry(){}
 	FLuaUEnumEntry(TObjectPtr<UEnum> uenum, int64 val)
@@ -62,16 +62,16 @@ struct UNREALLUA_API FLuaUEnumMapping
 	FString GetName();
 	int64 operator[](sol::object obj);
 
-	int __index(const sol::stack_object& Key);
-	sol::object __Index(sol::object nameStr, sol::this_state lua);
+	int __index(const sol::stack_object& Key) const;
+	sol::object __Index(sol::object nameStr, sol::this_state lua) const;
 
-	FLuaUEnumEntry* GetEnumEntryByNumberValue(int64 enumValue);
-	sol::object GetEnumEntryLuaObjectByNumberValue(int64 enumValue, sol::this_state lua);
-	int PushEnumEntryByNumberValue(int64 value, sol::this_state lua);
+	const FLuaUEnumEntry* GetEnumEntryByNumberValue(int64 enumValue) const;
+	sol::object GetEnumEntryLuaObjectByNumberValue(int64 enumValue, sol::this_state lua) const;
+	int PushEnumEntryByNumberValue(int64 value, sol::this_state lua) const;
 
-	FLuaUEnumEntry* GetEnumEntryByStringValue(std::string_view enumString);
-	sol::object GetEnumEntryLuaObjectByStringValue(std::string_view enumString, sol::this_state lua);
-	int PushEnumEntryByStringValue(std::string_view enumString, sol::this_state lua);
+	const FLuaUEnumEntry* GetEnumEntryByStringValue(std::string_view enumString) const;
+	sol::object GetEnumEntryLuaObjectByStringValue(std::string_view enumString, sol::this_state lua) const;
+	int PushEnumEntryByStringValue(std::string_view enumString, sol::this_state lua) const;
 
 	sol::object GetEnumEntryLuaObjectByIndex(int32 index, sol::this_state lua);
 
@@ -86,9 +86,9 @@ struct UNREALLUA_API FLuaUEnumMapping
 	bool IsValid() const;
 
 private:
-	int32 GetEnumIndexByNumberValueInternal(int64 enumValue);
-	int32 GetEnumIndexByStringValueInternal(std::string_view enumString);
-	sol::object GetEnumEntryLuaObjectByIndexInternal(int32 index, sol::this_state lua);
+	int32 GetEnumIndexByNumberValueInternal(int64 enumValue) const;
+	int32 GetEnumIndexByStringValueInternal(std::string_view enumString) const;
+	sol::object GetEnumEntryLuaObjectByIndexInternal(int32 index, sol::this_state lua) const;
 
 	UPROPERTY(meta=(AllowPrivateAccess))
 	TObjectPtr<UEnum> Uenum;

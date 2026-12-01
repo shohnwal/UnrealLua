@@ -55,7 +55,7 @@ struct UNREALLUATOOLS_API FUnrealLuaSyntaxFieldAccess
 
 struct UNREALLUATOOLS_API FUnrealLuaSyntaxParserScope : TSharedFromThis<FUnrealLuaSyntaxParserScope>
 {
-	FUnrealLuaSyntaxParserScope(TSharedPtr<FUnrealLuaSyntaxParserScope> parentScope, const FString& keyword, int32 currentLine);
+	FUnrealLuaSyntaxParserScope(TSharedPtr<FUnrealLuaSyntaxParserScope> parentScope, const FString& keyword, int32 currentLine, bool isFunction, const FString& functionName = "");
 	~FUnrealLuaSyntaxParserScope();
 	int32 GetScopeLevel() const
 	{
@@ -74,15 +74,19 @@ struct UNREALLUATOOLS_API FUnrealLuaSyntaxParserScope : TSharedFromThis<FUnrealL
 	const FString& GetScopeOpenKeyword() const { return this->ScopeStartKeyword; }
 	int32 GetScopeOpenLineNumber() const { return this->ScopeLineBegin; }
 	void AddChildScope(const TSharedPtr<FUnrealLuaSyntaxParserScope>& child);
+	bool IsFunctionScope() const;
+	void SetScopeFunctionName(const FString& funcName);
 
 private:
 	bool ScopeIsOpen = true;
+	bool ScopeIsFunction = false;
 	int32 ScopeLevel = 0;
 	int32 ScopeLineBegin = 0;
 	int32 ScopeLineEnd = 0;
 	FString ScopeStartKeyword = "";
 	FString ScopeEndKeyword = "";
 	TArray<TSharedPtr<FUnrealLuaSyntaxVariable>> LocalVars{};
+	FString FunctionName = "";
 		
 	TArray<TSharedPtr<FUnrealLuaSyntaxParserScope>> ChildScopes{};
 	TWeakPtr<FUnrealLuaSyntaxParserScope> ParentScope = nullptr;

@@ -90,13 +90,13 @@ DEFINE_FUNCTION(UUnrealLuaUtility::execCallLuaCoroutine)
 		coroutineCallResult = coroutineHandle.CallCoroutine(args);
 		success = coroutineCallResult.result.valid();
 	}
-	sol::protected_function_result& luaReturnValuss = coroutineCallResult.result;
+	const sol::protected_function_result& luaReturnValuss = coroutineCallResult.result;
 
  	if (!luaReturnValuss.valid())
  	{
  		sol::error err = luaReturnValuss;
  		std::string errMsg = err.what();
- 		LUA_LOG_ERROR("Error during Lua Coroutine Call: %hs", errMsg.c_str());
+ 		LUA_LOG_ERROR(luaReturnValuss.lua_state(), "Error during Lua Coroutine Call: %hs", errMsg.c_str());
  	}
  	
 	for (int32 outIndex = 0; outIndex < numResults; ++outIndex)

@@ -159,7 +159,7 @@ void UnrealLua::Compiler::FUnrealLuaCompilerUInterfacePrototype::HandleBodyStep(
 		
 		if (this->GetIsError())
 		{
-			LUA_LOG_ERROR("UClass prototype has errors, returning")
+			LUA_LOG_ERROR(nullptr, "UClass prototype has errors, returning")
 			return;
 		}
 

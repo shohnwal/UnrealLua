@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "UIWidgets/GamescreenDockableWindowWidget.h"
+#include "UIWidgets/FileBrowser/SLuaScriptEditorFileBrowser.h"
 #include "Utility/UnrealLuaSimpleDelegateSignatures.h"
 #include "Widgets/SCompoundWidget.h"
 
@@ -68,7 +69,7 @@ public:
 	SLATE_END_ARGS()
 
 	DECLARE_DELEGATE_OneParam(FOnDragComplete, const FVector2D& /*ScreenSpacePosition*/);
-	
+
 	/** Constructs this widget with InArgs */
 	void Construct(const FArguments& InArgs);
 	
@@ -107,7 +108,8 @@ private:
 	void CreateUtilityTab();
 	
 	void NotifyRequestCreateDefaultScriptFile(TSharedPtr<FUnrealLuaFileSystemEntry> parentFolder);
-	void NotifyFileBrowserFileDoubleClicked(TSharedPtr<FUnrealLuaFileSystemEntry> treeItem);
+	void NotifyRequestNewUnrealTypeFile(UClass* baseType, TSharedPtr<FUnrealLuaFileSystemEntry> parentDirectory);
+	void NotifyFileBrowserFileAction(SLuaScriptEditorFileBrowser::EFileAction fileAction, TSharedPtr<FUnrealLuaFileSystemEntry> fileHandle) const;
 	void NotifyFileTreeRebuilt(const TArray<TSharedPtr<FUnrealLuaFileSystemEntry>>& treeItems);
 protected:
 	void InsertTextAtCursorLocation(const FString& insertText, bool withMetaSelection = false);

@@ -160,6 +160,20 @@ FScopedLuaContext* FScopedLuaContext::GetLuaContextFromLuaState(lua_State* L)
 	return static_cast<FScopedLuaContext*>(L->l_G->ud);
 }
 
+TScriptInterface<ILuaContext> FScopedLuaContext::GetOwningLuaContextFromLuaState(lua_State* L)
+{
+	if (!L)
+	{
+		return nullptr;
+	}
+	FScopedLuaContext* ctx =  static_cast<FScopedLuaContext*>(L->l_G->ud);
+	if (!ctx)
+	{
+		return nullptr;
+	}
+	return ctx->OwningLuaContext;
+}
+
 sol::table_proxy<sol::global_table&, sol::detail::proxy_key_t<const char* const>> FScopedLuaContext::operator[](const char* const key)
 {
 	return this->LuaState[key];
@@ -343,6 +357,10 @@ bool FScopedLuaContext::PerformSelfTest(TScriptInterface<ILuaContext> ctx)
 
 void FScopedLuaContext::Tick(float deltaTime)
 {
+	auto lua = this->GetLuaState();
+	float num = lua["tickNumber"];
+	num += deltaTime;
+	lua["tickNumber"] = num;
 	this->TickFileScanner(deltaTime);
 }
 
@@ -425,11 +443,11 @@ void FScopedLuaContext::SetupLogFunctions()
 		LUA_LOG("Print : %s", *FString(msg.c_str()));
 	};
 	
-	lua["printError"] = [](std::string msg, bool bToScreen) {
+	lua["printError"] = [this](std::string msg, bool bToScreen) {
 		if (bToScreen && GEngine) {
 			GEngine->AddOnScreenDebugMessage(-1, 10, FColor::Red, FString((msg).c_str()));
 		}
-		LUA_LOG_ERROR("Error : %s", *FString(msg.c_str()));
+		LUA_LOG_ERROR(this->GetLuaThisState(), "Error : %s", *FString(msg.c_str()));
 	};
 
 	lua["printWarning"] = [](std::string msg, bool bToScreen) {
@@ -456,11 +474,20 @@ void FScopedLuaContext::StartLuaState()
 		return error_msg
 	end
 	)");
-	this->LuaState[UnrealLua::LuaScriptKeys::luaContext] = this;
+	//this->LuaState[UnrealLua::LuaScriptKeys::luaContext] = this;
 	
 	this->RegistryTable = lua.create_table();
 	
 	sol::protected_function::set_default_handler(lua["ErrorHandler"]);
+	
+	lua["test_int"] = 123;
+	lua["test_str"] = "meow";
+	lua["test_bool"] = true;
+	lua["test_double"] = 3.14;
+	lua[1] = 999;
+	lua[2] = false;
+	lua[4] = "dog";
+	lua["tickNumber"] = 0;
 	
 	/*
 	 *https://www.lua.org/manual/5.4/manual.html#2.5.1 

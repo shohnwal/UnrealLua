@@ -40,7 +40,7 @@ FLuaScriptMap::~FLuaScriptMap()
 
 void FLuaScriptMap::AddReferencedObjects(FReferenceCollector& Collector)
 {
-	if(!this->bContainsObjectReferences)
+	if(this->bContainsObjectReferences)
 	{
 		FProperty* keyProp = Properties->Key;
 		FProperty* valueProp = Properties->Value;

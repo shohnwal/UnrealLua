@@ -45,6 +45,47 @@ enum class EDockableWindowWidgetInputMode : uint8
 	GameAndUI,
 	UIOnly
 };
+
+enum class EDockableWindowDockingMode : uint8
+{
+	Draggable,
+	DockLeft,
+	DockRight,
+	DockCenter
+};
+
+#define SLATE_ARGS_GameScreenDockableWindowWidgetArgs() 	SLATE_ATTRIBUTE(TScriptInterface<ILuaToolsSession>, Session) \
+	SLATE_ARGUMENT(FString, Title) \
+	SLATE_ATTRIBUTE(FAnchors, GameScreenAnchors) \
+	SLATE_ARGUMENT(FVector2D, GameScreenAlignment) \
+	SLATE_ATTRIBUTE(FAnchors, ExternalWindowAnchors) \
+	SLATE_ATTRIBUTE(FVector2D, ExternalWindowSize) \
+	SLATE_ARGUMENT(ESizingRule, ExternalWindowSizingRule) \
+	SLATE_ATTRIBUTE(FVector2D, ExternalWindowPosition) \
+	SLATE_ATTRIBUTE(FLinearColor, BackgroundColor) \
+	SLATE_ATTRIBUTE(bool, MirroredButtonPositions) \
+	SLATE_ARGUMENT(bool, InitiallyHidden) \
+	SLATE_ARGUMENT(bool, StartAsWindow) \
+	SLATE_ARGUMENT(EDockableWindowDockingMode, DockingMode) \
+	SLATE_ARGUMENT(bool, MinimizableInGameScreen) \
+	SLATE_ARGUMENT(bool, AllowViewModeSwitch)
+
+#define SLATE_CONSTRUCT_GameScreenDockableWindowWidget() \
+	SGamescreenDockableWindowWidget::FArguments() \
+		.ExternalWindowAnchors(InArgs._ExternalWindowAnchors) \
+		.ExternalWindowSize(InArgs._ExternalWindowSize) \
+		.ExternalWindowPosition(InArgs._ExternalWindowPosition) \
+		.GameScreenAnchors(InArgs._GameScreenAnchors) \
+		.BackgroundColor(InArgs._BackgroundColor) \
+		.Title(InArgs._Title) \
+		.Session(InArgs._Session) \
+		.GameScreenAlignment(InArgs._GameScreenAlignment) \
+		.InitiallyHidden(InArgs._InitiallyHidden) \
+		.StartAsWindow(InArgs._StartAsWindow) \
+		.ExternalWindowSizingRule(InArgs._ExternalWindowSizingRule) \
+		.DockingMode(InArgs._DockingMode) \
+		.AllowViewModeSwitch(InArgs._AllowViewModeSwitch)
+
 DECLARE_MULTICAST_DELEGATE_OneParam(FDockableWindowWidgetMulticastDelegate, TSharedRef<SGamescreenDockableWindowWidget>)
 /**
  * 
@@ -56,21 +97,7 @@ public:
 		: _Session(nullptr), _ExternalWindowSizingRule(ESizingRule::UserSized), _AllowViewModeSwitch(true)
 		{
 		}
-	SLATE_ATTRIBUTE(TScriptInterface<ILuaToolsSession>, Session)
-	SLATE_ARGUMENT(FString, Title)
-	SLATE_ATTRIBUTE(FAnchors, GameScreenAnchors)
-	SLATE_ARGUMENT(FVector2D, GameScreenAlignment)
-	SLATE_ATTRIBUTE(FAnchors, ExternalWindowAnchors)
-	SLATE_ATTRIBUTE(FVector2D, ExternalWindowSize)
-	SLATE_ARGUMENT(ESizingRule, ExternalWindowSizingRule)
-	SLATE_ATTRIBUTE(FVector2D, ExternalWindowPosition)
-	SLATE_ATTRIBUTE(FLinearColor, BackgroundColor)
-	SLATE_ATTRIBUTE(bool, MirroredButtonPositions)
-	SLATE_ARGUMENT(bool, InitiallyHidden)
-	SLATE_ARGUMENT(bool, StartAsWindow)
-	SLATE_ARGUMENT(bool, DraggableInGameScreen)
-	SLATE_ARGUMENT(bool, MinimizableInGameScreen)
-	SLATE_ARGUMENT(bool, AllowViewModeSwitch)
+	SLATE_ARGS_GameScreenDockableWindowWidgetArgs()
 	SLATE_END_ARGS()
 	
 	FDockableWindowWidgetMulticastDelegate OnShutdown = {};
@@ -122,7 +149,7 @@ public:
 	FVector2D ExternalWindowPosition = {};
 	FAnchors ExternalWindowAnchors = {};
 	ESizingRule ExternalWindowSizingRule = ESizingRule::UserSized;
-	bool bDraggableInViewport = false;
+	EDockableWindowDockingMode DockingMode = EDockableWindowDockingMode::Draggable;
 	bool bMinimizableInViewport = false;
 	bool AllowViewModeSwitch = true;
 	

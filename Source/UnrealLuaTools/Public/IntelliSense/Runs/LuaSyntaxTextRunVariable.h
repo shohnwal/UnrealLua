@@ -42,7 +42,7 @@ public:
 	
 	//Checks whether this variable run can be indexed with a dot or colon
 	//Variable must be valid AND not be a new local
-	bool CanIndex() const { return this->Variable.IsValid() && !(this->IsLocalVariable() && this->IsNewVariableRun()); }
+	bool Can__Index() const { return this->Variable.IsValid() && !(this->IsLocalVariable() && this->IsNewVariableRun()); }
 	TSharedPtr<FUnrealLuaSyntaxVariable> GetVariable() { return Variable; }
 	bool IsGlobalVariable() const;
 	bool IsLocalVariable() const;

@@ -8,6 +8,7 @@
 #include "Widgets/Views/STreeView.h"
 
 
+class SSearchBox;
 class UUserWidget;
 
 struct FUnrealLuaWatchedObjectHierarchyItem
@@ -43,6 +44,7 @@ private:
 	void SetWatchedWorld(UWorld* actor);
 	void SetWatchedGameInstance(UGameInstance* gameInstance);
 	void SetWatchedWidget(UUserWidget* widget);
+	void OnFilterTextChanged(const FText& searchText);
 public:
 	TSharedRef<ITableRow> NotifyGenerateRow(TSharedPtr<FUnrealLuaWatchedObjectHierarchyItem> item, const TSharedRef<STableViewBase>& table);
 	void NotifyGetChildren(TSharedPtr<FUnrealLuaWatchedObjectHierarchyItem> parentItem, TArray<TSharedPtr<FUnrealLuaWatchedObjectHierarchyItem>>& objectList);
@@ -57,5 +59,7 @@ public:
 	FUnrealLuaObjectTreeItemDelegate OnItemDoubleClicked = {};
 	TArray<TSharedPtr<FUnrealLuaWatchedObjectHierarchyItem>> RootObject = {};
 	TArray<TSharedPtr<FUnrealLuaWatchedObjectHierarchyItem>> ObjectsList = {};
+	TArray<TSharedPtr<FUnrealLuaWatchedObjectHierarchyItem>> VisibleObjectsList = {};
 	TSharedPtr<STreeView<TSharedPtr<FUnrealLuaWatchedObjectHierarchyItem>>> ObjectsTreeView = {};
+	TSharedPtr<SSearchBox> FilterTextBoxWidget = {};
 };

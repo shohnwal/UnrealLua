@@ -25,6 +25,7 @@ public:
 	SLATE_ATTRIBUTE(FVector2D, ExternalWindowSize)
 	SLATE_ATTRIBUTE(FVector2D, ExternalWindowPosition)
 	SLATE_ARGUMENT(ESizingRule, ExternalWindowSizingRule)
+	SLATE_ARGUMENT(EDockableWindowDockingMode, DockingMode)
 	SLATE_ATTRIBUTE(FLinearColor, BackgroundColor)
 	SLATE_ATTRIBUTE(bool, MirroredButtonPositions)
 	SLATE_ARGUMENT(bool, InitiallyHidden)

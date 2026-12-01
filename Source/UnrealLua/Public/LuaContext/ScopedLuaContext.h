@@ -70,7 +70,7 @@ struct UNREALLUA_API FScopedLuaContext : public FGCObject, public TSharedFromThi
 	const FString& GetLuaContextName() const;
 
 	static FScopedLuaContext* GetLuaContextFromLuaState(lua_State* L);
-
+	static TScriptInterface<ILuaContext> GetOwningLuaContextFromLuaState(lua_State* L); 
 	sol::table_proxy<sol::global_table&, sol::detail::proxy_key_t<const char* const>> operator[](const char* const key);
 	void Shutdown();
 	void UnloadGameMode();
@@ -172,6 +172,7 @@ public:
 private:
 	ELuaContextType ContextType = ELuaContextType::None;
 public:
+	
 	
 	//UPROPERTY(VisibleAnywhere)
 	FLuaPath LuaPath = {};

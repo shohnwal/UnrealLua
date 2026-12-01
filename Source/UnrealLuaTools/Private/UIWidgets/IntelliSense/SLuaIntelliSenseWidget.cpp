@@ -19,16 +19,28 @@ void SLuaIntelliSenseWidget::Construct(const FArguments& InArgs)
 		.MaxDesiredWidth(700)
 		.MaxDesiredHeight(300)
 		[
-			SNew(SBorder)
-			.BorderBackgroundColor(UnrealLuaTools::SlateStyles::GetEditableTextBoxStyle()->ReadOnlyForegroundColor)
-			.Padding(1)
-			.Content()
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot()
+			.AutoHeight()
+			.Padding(2)
 			[
-				SAssignNew(OptionsListView, SListView<TSharedPtr<FLuaIntellisenseItemWidget>>)
-				.ListItemsSource(&OptionsList)
-				.OnGenerateRow(this, &SLuaIntelliSenseWidget::OnGenerateTableRow )
-				.Orientation(Orient_Vertical)
-				.OnItemsRebuilt_Raw(this, &SLuaIntelliSenseWidget::OnListRebuilt)
+				SAssignNew(TypeTextbox, STextBlock)
+				.Text(FText::FromString("Properties"))
+				//.Font(UnrealLuaTools::SlateStyles::GetLuaSyntaxStyle().CommentTextStyle.Font)
+			]
+			+ SVerticalBox::Slot()
+			[
+				SNew(SBorder)
+				.BorderBackgroundColor(UnrealLuaTools::SlateStyles::GetEditableTextBoxStyle()->ReadOnlyForegroundColor)
+				.Padding(1)
+				.Content()
+				[
+					SAssignNew(OptionsListView, SListView<TSharedPtr<FLuaIntellisenseItemWidget>>)
+					.ListItemsSource(&OptionsList)
+					.OnGenerateRow(this, &SLuaIntelliSenseWidget::OnGenerateTableRow )
+					.Orientation(Orient_Vertical)
+					.OnItemsRebuilt_Raw(this, &SLuaIntelliSenseWidget::OnListRebuilt)
+				]				
 			]
 		]
 	];
@@ -51,6 +63,7 @@ SLuaIntelliSenseWidget::FListRow SLuaIntelliSenseWidget::GenerateRowForObject(TS
 		FListRow(
 			SNew(SBox)
 			.WidthOverride(600)
+			.Visibility(EVisibility::SelfHitTestInvisible)
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot()
@@ -61,6 +74,7 @@ SLuaIntelliSenseWidget::FListRow SLuaIntelliSenseWidget::GenerateRowForObject(TS
 					SNew(STextBlock)
 					.Text(FText::AsCultureInvariant(option->PropertyName))
 					.ToolTip(FSlateApplication::Get().MakeToolTip(FText::AsCultureInvariant(option->PropertyName)))
+					.Visibility(EVisibility::Visible)
 					.OnDoubleClicked_Lambda([this, option](	const FGeometry&, const FPointerEvent&)
 					{
 						this->NotifyListItemSelected(option);
@@ -75,6 +89,12 @@ SLuaIntelliSenseWidget::FListRow SLuaIntelliSenseWidget::GenerateRowForObject(TS
 					SNew(STextBlock)
 					.Text(FText::AsCultureInvariant(*option->PropertyType))
 					.Justification(ETextJustify::Right)
+					.Visibility(EVisibility::Visible)
+					.OnDoubleClicked_Lambda([this, option](	const FGeometry&, const FPointerEvent&)
+					{
+						this->NotifyListItemSelected(option);
+						return FReply::Handled();
+					})
 				]
 			]
 		);
@@ -87,8 +107,10 @@ bool SLuaIntelliSenseWidget::ShowPropertiesOfStruct(UStruct* ustruct)
 	this->AllOptionsList.Empty();
 	this->OptionsList.Empty();
 	this->CurrentlySelectedIndex = 0;
+	this->TypeTextbox->SetText(FText::GetEmpty());
 	if (this->Struct.IsValid())
 	{
+		this->TypeTextbox->SetText(FText::FromString(ustruct->GetAuthoredName()));
 		for (TFieldIterator<FProperty> propIt(this->Struct.Get()); propIt; ++propIt)
 		{
 			FProperty* prop = *propIt;
@@ -111,8 +133,10 @@ bool SLuaIntelliSenseWidget::ShowUFunctionsOfUClass(UClass* ustruct)
 	this->AllOptionsList.Empty();
 	this->OptionsList.Empty();
 	this->CurrentlySelectedIndex = 0;
+	this->TypeTextbox->SetText(FText::GetEmpty());
 	if (this->Struct.IsValid())
 	{
+		this->TypeTextbox->SetText(FText::FromString(ustruct->GetAuthoredName()));
 		for (TFieldIterator<UFunction> propIt(this->Struct.Get()); propIt; ++propIt)
 		{
 			UFunction* func = *propIt;
@@ -137,43 +161,45 @@ bool SLuaIntelliSenseWidget::ShowImportOptions(UStruct* baseStruct)
 	return !this->OptionsList.IsEmpty();
 }
 
-void SLuaIntelliSenseWidget::MoveSelectionUp()
+void SLuaIntelliSenseWidget::MoveSelection(ELuaIntellisenseMoveSelectionDirection direction, bool fullPage)
 {
 	if (this->OptionsList.IsEmpty())
 	{
 		return;
 	}
+	
 	verify(this->OptionsList.IsValidIndex(this->CurrentlySelectedIndex))
+	
 	auto item = this->OptionsList[this->CurrentlySelectedIndex];
-	this->OptionsListView->SetItemHighlighted(item, false);
-	this->CurrentlySelectedIndex = FMath::Clamp(this->CurrentlySelectedIndex - 1, 0, this->OptionsList.Num() - 1);
-	this->OptionsListView->SetItemHighlighted(this->OptionsList[this->CurrentlySelectedIndex], true);
-	this->OptionsListView->RequestScrollIntoView(this->OptionsList[this->CurrentlySelectedIndex]);
-}
 
-void SLuaIntelliSenseWidget::MoveSelectionDown()
-{
-	if (this->OptionsList.IsEmpty())
+	
+	int32 moveDelta = direction == ELuaIntellisenseMoveSelectionDirection::Up ? -1 : direction == ELuaIntellisenseMoveSelectionDirection::Down ? 1 : 0;
+	if (fullPage)
 	{
-		return;
+		int32 numShownItems = this->OptionsListView->GetNumGeneratedChildren();
+		moveDelta *= numShownItems; 
 	}
-	verify(this->OptionsList.IsValidIndex(this->CurrentlySelectedIndex))
-	auto item = this->OptionsList[this->CurrentlySelectedIndex];
-	this->OptionsListView->SetItemHighlighted(item, false);
-	this->CurrentlySelectedIndex = FMath::Clamp(this->CurrentlySelectedIndex + 1, 0, this->OptionsList.Num() - 1);
+	
+	this->CurrentlySelectedIndex = FMath::Clamp(this->CurrentlySelectedIndex + moveDelta, 0, this->OptionsList.Num() - 1);
+	
+	this->OptionsListView->ClearHighlightedItems();
 	this->OptionsListView->SetItemHighlighted(this->OptionsList[this->CurrentlySelectedIndex], true);
 	this->OptionsListView->RequestScrollIntoView(this->OptionsList[this->CurrentlySelectedIndex]);
 }
 
 bool SLuaIntelliSenseWidget::FilterResults(const FString& searchString)
 {
+	if (searchString.IsEmpty())
+	{
+		return true;
+	}
 	if (searchString.Equals(this->CurrentFilter))
 	{
 		return !this->OptionsList.IsEmpty();
 	}
 	this->CurrentFilter = searchString;
 	
-	UE_LOG(LogTemp, Log, TEXT("New Filter: %s"), *searchString);
+	//UE_LOG(LogTemp, Log, TEXT("New Filter: %s"), *searchString);
 	this->OptionsList = this->AllOptionsList;
 	
 	if (searchString.IsEmpty())
@@ -209,7 +235,7 @@ void SLuaIntelliSenseWidget::Reset()
 
 void SLuaIntelliSenseWidget::NotifyListItemSelected(const TSharedPtr<FLuaIntellisenseItemWidget>& option)
 {
-	
+	this->OnItemSelected.ExecuteIfBound(option->PropertyName);
 }
 
 void SLuaIntelliSenseWidget::OnListRebuilt()

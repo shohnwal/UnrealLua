@@ -14,7 +14,6 @@ extern "C" {
  * 
  */
 
-struct FLuaCallContext;
 struct FLuaUObjectItemHandle;
 struct TValue;
 
@@ -27,6 +26,21 @@ union Value;
 namespace UnrealLua::LightUserdata
 {
 	//constexpr std::uintptr_t UnrealLuaLightUserdataTag = 0b101;
+	
+	//Delegate for quering for lightuserdata __index that didn't get mapped to any UnrealLua-specific Lighhtuserdata mappings.
+	//Param 1: stack element of lightuserdata (void*)
+	//Param 2: stack element of key
+	DECLARE_DELEGATE_RetVal_TwoParams(bool, FOnLightUserdataIndex, const sol::stack_object&, const sol::stack_object&)
+	
+	extern FOnLightUserdataIndex OnIndex; 
+	
+	//Delegate for quering for lightuserdata __newindex that didn't get mapped to any UnrealLua-specific Lighhtuserdata mappings.
+	//Param 1: stack element of lightuserdata (void*)
+	//Param 2: stack element of key
+	//Param 3: stack element of value
+	DECLARE_DELEGATE_RetVal_ThreeParams(bool, FOnLightUserdataNewIndex, const sol::stack_object&, const sol::stack_object&, const sol::stack_object&)
+	
+	extern FOnLightUserdataNewIndex OnNewIndex;
 	
 	enum EUnrealLuaLightUserdataType
 	{
@@ -127,8 +141,8 @@ namespace UnrealLua::LightUserdata
 	UNREALLUA_API sol::object GetUObjectAsTaggedLightUserdata(TObjectPtr<::UObject> object, lua_State* L);
 	UNREALLUA_API sol::object GetUObjectAsTaggedLightUserdata(FLuaUObjectItemHandle* handle, lua_State* L);
 	UNREALLUA_API sol::object GetUEnumAsTaggedLightUserdata(TObjectPtr<::UEnum> uenum, lua_State* Lua_State);
-	UNREALLUA_API sol::object GetUEnumValueAsTaggedLightUserdata(FLuaUEnumEntry* enumEntry, lua_State* L);
-	UNREALLUA_API int PushUEnumValueAsTaggedLightUserdata(FLuaUEnumEntry* enumEntry, lua_State* L);
+	UNREALLUA_API sol::object GetUEnumValueAsTaggedLightUserdata(const FLuaUEnumEntry* enumEntry, lua_State* L);
+	UNREALLUA_API int PushUEnumValueAsTaggedLightUserdata(const FLuaUEnumEntry* enumEntry, lua_State* L);
 }
 /*
 USTRUCT()
@@ -145,14 +159,14 @@ struct UNREALLUA_API FLuaLightUserdata
 	virtual UScriptStruct* GetScriptStruct() { return nullptr; }
 };
 */
-struct UNREALLUA_API ILuaLightUserdata
+struct alignas(8) UNREALLUA_API ILuaLightUserdata
 {
 	static void RegisterUsertype(sol::state_view& lua);
 	virtual ~ILuaLightUserdata() = default;
 	
 	virtual sol::variadic_results operator()(sol::stack_object self, sol::variadic_args args);
 	virtual int __index(sol::stack_object key) = 0;
-	virtual void __newindex(sol::stack_object key, sol::stack_object value) = 0;
+	virtual int __newindex(sol::stack_object key, sol::stack_object value) = 0;
 	
 	/*
 	virtual bool IsUObject() const;
@@ -163,9 +177,6 @@ struct UNREALLUA_API ILuaLightUserdata
 	virtual FLuaUEnumEntry* GetUEnumEntry() const;
 	virtual bool IsUFunctionDescr() const;
 	virtual FFunctionDescr* GetUFunctionDescr() const;
-	virtual bool IsLuaCallContext() const;
-	virtual FLuaCallContext* GetLuaCallContext() const;
-	
 	
 	virtual sol::variadic_results Call(sol::stack_object ud, sol::stack_object self, sol::variadic_args args);
 
@@ -208,7 +219,6 @@ struct alignas(8) UNREALLUA_API FUnrealLuaLightUserdataWrapper
 	bool IsCustom() const;
 
 	FFunctionDescr* GetFunctionDescr() const;
-	FLuaCallContext* GetUObjectCallContext() const;
 	UObject* GetUObject() const;
 	FLuaUObjectItemHandle* GetUObjectItemHandle() const;
 	FLuaUObjectItem* GetUObjectItem() const;

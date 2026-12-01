@@ -30,7 +30,7 @@ void SUnrealLuaMainMenu::Construct(const FArguments& InArgs)
 	.InitiallyHidden(InArgs._InitiallyHidden)
 	.StartAsWindow(InArgs._StartAsWindow)
 	.ExternalWindowSizingRule(InArgs._ExternalWindowSizingRule)
-	.DraggableInGameScreen(false)
+	.DockingMode(InArgs._DockingMode)
 	.AllowViewModeSwitch(false)
 	);
 	

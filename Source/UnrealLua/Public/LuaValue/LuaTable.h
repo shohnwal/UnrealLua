@@ -28,7 +28,7 @@ struct UNREALLUA_API FLuaTable
 };
 
 
-//A class holding a Lua table and a reference to the Lua state
+//An handle to a weak Lua table reference
 USTRUCT(BlueprintType)
 struct UNREALLUA_API FLuaTableHandle
 {

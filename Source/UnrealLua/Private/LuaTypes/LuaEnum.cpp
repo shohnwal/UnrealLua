@@ -82,7 +82,7 @@ int64 FLuaUEnumMapping::operator[](sol::object obj)
 	return 0;
 }
 
-int FLuaUEnumMapping::__index(const sol::stack_object& name)
+int FLuaUEnumMapping::__index(const sol::stack_object& name) const
 {
 	if(!Uenum)
 	{
@@ -103,7 +103,7 @@ int FLuaUEnumMapping::__index(const sol::stack_object& name)
 	return 0;
 }
 
-sol::object FLuaUEnumMapping::__Index(sol::object name, sol::this_state lua)
+sol::object FLuaUEnumMapping::__Index(sol::object name, sol::this_state lua) const
 {
 	if(!Uenum)
 	{
@@ -123,7 +123,7 @@ sol::object FLuaUEnumMapping::__Index(sol::object name, sol::this_state lua)
 	return sol::nil;
 }
 
-FLuaUEnumEntry* FLuaUEnumMapping::GetEnumEntryByNumberValue(int64 enumValue)
+const FLuaUEnumEntry* FLuaUEnumMapping::GetEnumEntryByNumberValue(int64 enumValue) const
 {
 	if(!Uenum)
 	{
@@ -137,24 +137,24 @@ FLuaUEnumEntry* FLuaUEnumMapping::GetEnumEntryByNumberValue(int64 enumValue)
 	return &this->Entries[index];
 }
 
-int32 FLuaUEnumMapping::GetEnumIndexByNumberValueInternal(int64 enumValue)
+int32 FLuaUEnumMapping::GetEnumIndexByNumberValueInternal(int64 enumValue) const
 {
 	return Uenum->GetIndexByValue(enumValue); 
 }
 
-sol::object FLuaUEnumMapping::GetEnumEntryLuaObjectByNumberValue(int64 enumValue, sol::this_state lua)
+sol::object FLuaUEnumMapping::GetEnumEntryLuaObjectByNumberValue(int64 enumValue, sol::this_state lua) const
 {
-	FLuaUEnumEntry* entry = this->GetEnumEntryByNumberValue(enumValue);
+	const FLuaUEnumEntry* entry = this->GetEnumEntryByNumberValue(enumValue);
 	return UnrealLua::LightUserdata::GetUEnumValueAsTaggedLightUserdata(entry, lua);}
 
-int FLuaUEnumMapping::PushEnumEntryByNumberValue(int64 value, sol::this_state lua)
+int FLuaUEnumMapping::PushEnumEntryByNumberValue(int64 value, sol::this_state lua) const
 {
-	FLuaUEnumEntry* entry = this->GetEnumEntryByNumberValue(value);
+	const FLuaUEnumEntry* entry = this->GetEnumEntryByNumberValue(value);
 	return UnrealLua::LightUserdata::PushUEnumValueAsTaggedLightUserdata(entry, lua);
 }
 
 
-FLuaUEnumEntry* FLuaUEnumMapping::GetEnumEntryByStringValue(std::string_view enumString)
+const FLuaUEnumEntry* FLuaUEnumMapping::GetEnumEntryByStringValue(std::string_view enumString) const
 {
 	if(!Uenum)
 	{
@@ -168,20 +168,20 @@ FLuaUEnumEntry* FLuaUEnumMapping::GetEnumEntryByStringValue(std::string_view enu
 	return &this->Entries[index];
 }
 
-int32 FLuaUEnumMapping::GetEnumIndexByStringValueInternal(std::string_view enumString)
+int32 FLuaUEnumMapping::GetEnumIndexByStringValueInternal(std::string_view enumString) const
 {
 	return Uenum->GetIndexByName(enumString.data());
 }
 
-sol::object FLuaUEnumMapping::GetEnumEntryLuaObjectByStringValue(std::string_view enumString, sol::this_state lua)
+sol::object FLuaUEnumMapping::GetEnumEntryLuaObjectByStringValue(std::string_view enumString, sol::this_state lua) const
 {
-	FLuaUEnumEntry* entry = this->GetEnumEntryByStringValue(enumString);
+	const FLuaUEnumEntry* entry = this->GetEnumEntryByStringValue(enumString);
 	return UnrealLua::LightUserdata::GetUEnumValueAsTaggedLightUserdata(entry, lua);
 }
 
-int FLuaUEnumMapping::PushEnumEntryByStringValue(std::string_view enumString, sol::this_state lua)
+int FLuaUEnumMapping::PushEnumEntryByStringValue(std::string_view enumString, sol::this_state lua) const
 {
-	FLuaUEnumEntry* entry = this->GetEnumEntryByStringValue(enumString);
+	const FLuaUEnumEntry* entry = this->GetEnumEntryByStringValue(enumString);
 	return UnrealLua::LightUserdata::PushUEnumValueAsTaggedLightUserdata(entry, lua);
 }
 
@@ -201,7 +201,7 @@ void FLuaUEnumMapping::AddReferencedObjects(FReferenceCollector& Collector)
 
 void FLuaUEnumMapping::__newIndex(sol::object key, sol::object value)
 {
-	LUA_LOG_ERROR("Can't write values to UEnum!")
+	LUA_LOG_ERROR(value.lua_state(), "Can't write values to UEnum!")
 }
 
 sol::object FLuaUEnumMapping::__toString(sol::this_state lua)
@@ -222,6 +222,11 @@ sol::object FLuaUEnumMapping::GetThisPropertyReference(UObject* owner, sol::this
 
 void FLuaUEnumMapping::SetEnum(UEnum* uenum)
 {
+	if (this->Uenum != nullptr)
+	{
+		checkNoEntry();
+		return;
+	}
 	this->Uenum = uenum;
 	int64 maxVal = this->Uenum->GetMaxEnumValue();
 	int64 maxValIndex = this->Uenum->GetIndexByValue(maxVal);
@@ -242,7 +247,7 @@ bool FLuaUEnumMapping::IsValid() const
 	return ::IsValid(this->Uenum);
 }
 
-sol::object FLuaUEnumMapping::GetEnumEntryLuaObjectByIndexInternal(int32 index, sol::this_state lua)
+sol::object FLuaUEnumMapping::GetEnumEntryLuaObjectByIndexInternal(int32 index, sol::this_state lua) const
 {
 	if(index == INDEX_NONE)
 	{

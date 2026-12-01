@@ -107,7 +107,7 @@ void UnrealLua::Compiler::FUnrealLuaCompilerUScriptStructPrototype::HandleScript
 	//LUA_LOG("ScriptStruct prototype name step")
 	if (this->GetIsError())
 	{
-		LUA_LOG_ERROR("ScriptStruct prototype has errors, returning")
+		LUA_LOG_ERROR(nullptr, "ScriptStruct prototype has errors, returning")
 		return;
 	}
 	

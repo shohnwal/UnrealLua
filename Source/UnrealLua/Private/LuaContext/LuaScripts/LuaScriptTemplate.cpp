@@ -77,9 +77,9 @@ void FLuaScriptTemplate::LockTemplate()
 	}
 	sol::state_view lua{this->LuaTable.lua_state()};
 	sol::table metatable = lua.create_table();
-	metatable["__newindex"] = []()
+	metatable["__newindex"] = [L = lua.lua_state()]()
 	{
-		LUA_LOG_ERROR("No changes to the template script allowed")
+		LUA_LOG_ERROR(L, "No changes to the template script allowed")
 	};
 	this->LuaTable[sol::metatable_key] = metatable;
 	if(this->SubobjectOverrides.valid())

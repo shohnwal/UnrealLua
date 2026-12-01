@@ -448,7 +448,7 @@ FProperty* UnrealLua::PropertyHelper::CreateNewProperty(const sol::object& luaPa
 	{
 		sol::state_view lua{luaParam.lua_state()};
 		std::string objType = UnrealLua::LuaTypes::TypeInfo::UTypeInternal(luaParam, true, -1);
-		LUA_LOG_ERROR("Unexpected type for Property creation : %hs, %d", objType.data(), luaParam.get_type())
+		LUA_LOG_ERROR(lua.lua_state(), "Unexpected type for Property creation : %hs, %d", objType.data(), luaParam.get_type())
 		return nullptr;
 	}
 	prop->PropertyFlags |= propFlags;

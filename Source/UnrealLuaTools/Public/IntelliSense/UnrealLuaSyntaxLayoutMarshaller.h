@@ -30,6 +30,8 @@ public:
 	static TSharedPtr<ISyntaxTokenizer> CreateTokenizer();
 
 	FLuaSyntaxReport OnReport = {};
+	
+	void SetSyntaxHighlightingEnabled(bool bHighlightingEnabled);
 protected:
 	
 	explicit FUnrealLuaSyntaxLayoutMarshaller(TSharedPtr<ISyntaxTokenizer> InTokenizer, TScriptInterface<ILuaToolsSession> session);
@@ -39,9 +41,12 @@ protected:
 	//virtual void SetText(const FString& sourceString, FTextLayout& targetTextLayout) override;
 	//virtual void GetText(FString& targetString, const FTextLayout& sourceTextLayout) override;
 	virtual void ParseTokens(const FString& sourceString, FTextLayout& targetTextLayout, TArray<ISyntaxTokenizer::FTokenizedLine> tokenizedLines) override;
-	
+
 	FTextLayout::FNewLineData ProcessTokenizedLine(const ISyntaxTokenizer::FTokenizedLine& TokenizedLine, const int32& LineNumber, const FString& SourceString, FLuaSyntaxParserState& parserState);
-	
+private:
+	TSharedPtr<FUnrealLuaSyntaxTextRun> HandleSyntaxToken(FLuaSyntaxParserState& sarserState, const FString& TokenText, TSharedPtr<FUnrealLuaSyntaxTextRun>& PreviousRun, int32 LineNumber, const FRunInfo& RunInfo, TSharedRef<FString>& ModelString, const FTextRange& ModelRange);
+	TSharedPtr<FUnrealLuaSyntaxTextRun> HandleLiteralToken(FLuaSyntaxParserState& sarserState, const FString& TokenText, TSharedPtr<FUnrealLuaSyntaxTextRun>& PreviousRun, int32 LineNumber, const FRunInfo& RunInfo, TSharedRef<FString>& ModelString, const FTextRange& ModelRange, TSharedPtr<FLuaSyntaxTextRunVariableType>& previousLineVariableType, const FStringView peekTokenText);
+protected:
 	/** Styles used to display the text */
 	const FLuaSyntaxTextStyle& SyntaxTextStyle;
 	

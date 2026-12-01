@@ -12,15 +12,17 @@
 namespace UnrealLuaTools
 {
 	FEditableTextBoxStyle MonospacedCodingTextStyle = {}; 
-	FSimpleMulticastDelegate OnStyleChanged = {};
-	
+	FBoolMulticastDelegate OnSyntaxHighlightingChanged = {};
 	TUniquePtr<FLuaSyntaxTextStyle> LuaSyntax = nullptr;
 
+	bool bIsSyntaxHighlightingEnabled = true;
+	FSimpleMulticastDelegate OnStyleChanged = {};
 }
 void UnrealLuaTools::SlateStyles::Initialize()
 {
 	constexpr int32 SourceCodeFontSize = 14;
 	
+
 	MonospacedCodingTextStyle = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
 	MonospacedCodingTextStyle.TextStyle.Font.bForceMonospaced = false;
 	MonospacedCodingTextStyle.TextStyle.Font.MonospacedWidth = 1.f;
@@ -53,6 +55,8 @@ void UnrealLuaTools::SlateStyles::Initialize()
 		//.SetUnderlineBrush(IMAGE_BRUSH("Old/White", FVector2f(8.f,8.f), FLinearColor::Red, ESlateBrushTileType::Both))
 		.SetColorAndOpacity(FLinearColor::Red);
 	
+	MonospacedCodingTextStyle.SetTextStyle(NormalSourceCodeText);
+	
 	LuaSyntax.Reset(new FLuaSyntaxTextStyle(
 		FTextBlockStyle(NormalSourceCodeText).SetColorAndOpacity(FLinearColor(FColor(220, 220, 220))),
 		FTextBlockStyle(NormalSourceCodeText).SetColorAndOpacity(FLinearColor(FColor(150, 156, 214))),
@@ -67,6 +71,25 @@ void UnrealLuaTools::SlateStyles::Initialize()
 FSimpleMulticastDelegate& UnrealLuaTools::SlateStyles::GetOnStyleChangedDelegate()
 {
 	return UnrealLuaTools::OnStyleChanged;
+}
+
+FBoolMulticastDelegate& UnrealLuaTools::SlateStyles::GetOnSyntaxHighlightingChangedDelegate()
+{
+	return UnrealLuaTools::OnSyntaxHighlightingChanged;
+}
+
+void UnrealLuaTools::SlateStyles::SetSyntaxHighlightingEnabled(bool bEnabled)
+{
+	if (UnrealLuaTools::bIsSyntaxHighlightingEnabled != bEnabled)
+	{
+		UnrealLuaTools::bIsSyntaxHighlightingEnabled = bEnabled;
+		UnrealLuaTools::SlateStyles::GetOnSyntaxHighlightingChangedDelegate().Broadcast(bEnabled);
+	}
+}
+
+bool UnrealLuaTools::SlateStyles::IsSyntaxHighlightingEnabled()
+{
+	return UnrealLuaTools::bIsSyntaxHighlightingEnabled;
 }
 
 const FEditableTextBoxStyle* UnrealLuaTools::SlateStyles::GetEditableTextBoxStyle()

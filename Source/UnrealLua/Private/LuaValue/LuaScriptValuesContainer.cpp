@@ -170,8 +170,15 @@ void FLuaScriptValuesContainer::ResetNonPropertyWrapperValuesButKeepListeners()
 	this->SetNetDirty();
 }
 
-void FLuaScriptValuesContainer::EmptyAllLuaScriptValues()
+void FLuaScriptValuesContainer::EmptyAllLuaScriptValues(bool withBroadcastvalues)
 {
+	if (!withBroadcastvalues)
+	{
+		for (auto& val : this->GetLuaScriptValues())
+		{
+			val.ClearDelegate();
+		}
+	}
 	this->LuaScriptValues.Empty();
 	this->SetNetDirty();
 }

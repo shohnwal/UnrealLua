@@ -34,7 +34,7 @@ FString UnrealLua::PropertyHelper::GetPropertyValueAsLuaSyntaxValidString(FGetPr
 		if(!interestingFlags) [[unlikely]]
 		{
 			//no overlapping match with any supported properties
-			LUA_LOG_ERROR("Can't get value strong for property %s, property type %s is not supported by UnrealLua", *prop->GetFullName(), *prop->GetCPPType())
+			LUA_LOG_ERROR(nullptr, "Can't get value strong for property %s, property type %s is not supported by UnrealLua", *prop->GetFullName(), *prop->GetCPPType())
 			return "nil";
 		}
 

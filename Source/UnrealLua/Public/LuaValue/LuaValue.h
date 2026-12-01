@@ -136,7 +136,12 @@ typedef TLuaVariant<
 
 static_assert(sizeof(LuaValueData) <= 40);
 
-
+enum class ELuaValueToStringFlags : uint8
+{
+	None					= 0,
+	StringWithParentheses	= 1 << 0,
+};
+ENUM_CLASS_FLAGS(ELuaValueToStringFlags)
 
 USTRUCT(BlueprintType)
 struct UNREALLUA_API FLuaValue
@@ -164,6 +169,7 @@ struct UNREALLUA_API FLuaValue
 	bool operator==(const FLuaValue& other) const;
 	bool Equals(const FLuaValue& other) const;
 	FLuaValue& operator=(const FLuaValue& other);
+	bool operator<(const FLuaValue& other) const;
 
 	bool operator!=(const FLuaValue& other) const
 	{
@@ -204,7 +210,7 @@ struct UNREALLUA_API FLuaValue
 
 	//Used only by LuaScriptValue::SetScriptValue
 	template<typename T>
-	ESetLuaValueResult SetValue(const sol::basic_object<T>& newValue, const sol::string_view& key);
+	ESetLuaValueResult SetValue(const sol::basic_object<T>& newValue, const sol::string_view& key = "");
 	//Used by 
 	//- LuaScriptValue::SetScriptValue
 	//- UUnrealLuaUtility::execMakeLuaValue
@@ -227,6 +233,9 @@ struct UNREALLUA_API FLuaValue
 	{
 		this->GetData().Emplace<T>(std::forward<Args>(args)...);
 	}
+
+	bool IsNumeric() const;
+
 private:
 	template<typename T> 
 	ESetLuaValueResult SetLuaValue(const sol::basic_object<T>& newValue, const std::string_view& key);
@@ -247,10 +256,14 @@ private:
 public:
 	
 	bool IsEqualToPropertyValue(FProperty* prop, void* valueAddress) const;
-
-	FString ToValueString() const;
+	
+	FString ToValueString(ELuaValueToStringFlags flags = ELuaValueToStringFlags::None) const;
 	FString ToStringForStructBuilderEditor() const;
+	
+	/* Get Lua value type string usable by UI */
 	FString GetTypeString() const;
+	
+	/* Get Lua value as parsed string, usable as Lua syntax */
 	FString GetLuaSyntaxValidValueString(bool containersAsTable) const;
 
 	//Set invalid UObject references to nil
@@ -336,6 +349,62 @@ inline FLuaValue& FLuaValue::operator=(const FLuaValue& other)
 	}
 	return *this;
 }
+
+//operator for sorting by key values
+inline bool FLuaValue::operator<(const FLuaValue& other) const
+{
+	if (*this == other)
+	{
+		return true;
+	}
+	
+	if (this->IsNumeric() || other.IsNumeric())
+	{
+		if (this->IsNumeric() && other.IsNumeric())
+		{
+			//sort by number comparison... is valid up to ~9,007,199,254,740,992
+			double aNum = this->IsType<int64>() ? this->Get<int64>() : this->Get<double>();
+			double bNum = other.IsType<int64>() ? other.Get<int64>() : other.Get<double>();
+			return aNum < bNum;			
+		}
+		else if (this->IsNumeric())
+		{
+			//this is number, but other isn't -> use this first (number) 
+			return true;			
+		}
+		else
+		{
+			//this is not numeric but other is -> take other first
+			return false;
+		}
+	}
+	else if (this->IsType<std::string>() || other.IsType<std::string>())
+	{
+		if (this->IsType<std::string>() && other.IsType<std::string>())
+		{
+			//sort by string
+			const std::string& myString = this->Get<std::string>();
+			const std::string& otherString = other.Get<std::string>();
+			return std::lexicographical_compare(myString.begin(), myString.end(), otherString.begin(), otherString.end(), [](char a, char b) 
+			{
+				return std::tolower(a) < std::tolower(b);
+			});			
+		}
+		else if (this->IsType<std::string>())
+		{
+			//this is string but other isn't string or number -> take this first
+			return true;
+		}
+		else
+		{
+			//this is not string but other is -> take other first
+			return false;
+		}		
+	}
+	//neither number nor string in either value: give up (for now)
+	return true;
+}
+
 
 inline FLuaValue::FLuaValue()
 {
@@ -1656,7 +1725,7 @@ inline ESetLuaValueResult FLuaValue::SetLuaValue(const sol::basic_object<T>& new
 		}
 	case sol::type::thread:
 		{
-			checkNoEntry()
+			this->GetData().Emplace<std::string>("Hihdiawhdiahdfiaw3hdiphawipdhawipoda");
 			break;
 		}
 	default:

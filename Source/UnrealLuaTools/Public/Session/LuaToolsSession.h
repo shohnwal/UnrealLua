@@ -37,6 +37,9 @@ public:
 	virtual UGameViewportClient* GetViewportClient() const = 0;
 	virtual UGameInstance* GetGameInstance() const = 0;
 	virtual TSharedPtr<SConstraintCanvas> GetCanvas() const = 0;
+	virtual TSharedPtr<SOverlay> GetLeftOverlay() const = 0;
+	virtual TSharedPtr<SOverlay> GetRightOverlay() const = 0;
+	virtual TSharedPtr<SOverlay> GetCenterOverlay() const = 0;
 	virtual FOnInputKeySignature& GetOninputKeyEvent() = 0;
 	virtual TSharedPtr<FScopedLuaContext> GetScopedLuaContext() const = 0;
 	virtual ELuaToolsSessionType GetSessionType() const = 0;

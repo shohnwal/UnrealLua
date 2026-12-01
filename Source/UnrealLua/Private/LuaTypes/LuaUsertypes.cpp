@@ -266,6 +266,7 @@ void FLuaUsertypes::RegisterLuaUserTypes(sol::state& lua)
 
 bool FLuaUsertypes::Is(sol::object objToCheck, sol::object typeToCheck, sol::this_state lua_)
 {
+	//@TODO : Expand "Is" functionality to not only check for string but also usertypes
 	if(!objToCheck.valid() || !typeToCheck.valid())
 	{
 		return true;

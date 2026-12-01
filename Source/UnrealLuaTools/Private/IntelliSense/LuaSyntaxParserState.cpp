@@ -18,7 +18,7 @@ FLuaSyntaxParserState::FLuaSyntaxParserState()
 void FLuaSyntaxParserState::Start()
 {
 	this->Reset();
-	this->GlobalScope = MakeShared<FUnrealLuaSyntaxParserScope>(nullptr, "", 0);
+	this->GlobalScope = MakeShared<FUnrealLuaSyntaxParserScope>(nullptr, "", 0, false);
 	this->CurrentScope = this->GlobalScope;
 	verify(this->CurrentScope->GetScopeLevel() == 0)
 }
@@ -33,14 +33,21 @@ FTextRange FLuaSyntaxParserState::GetCurrentLineOffSet() const
 	return this->LineOffset;
 }
 
-void FLuaSyntaxParserState::EnterScope(const FString& keyword)
+void FLuaSyntaxParserState::EnterScope(const FString& keyword, bool isFunction)
 {
 	//LUA_LOG("LUASYNTAX : Enter scope %d -> %d, with %s at %d", this->GetCurrentScopeLevel() , this->GetCurrentScopeLevel() + 1, *keyword, this->GetCurrentLineNumber())
 	TSharedPtr<FUnrealLuaSyntaxParserScope> parentScope = this->CurrentScope;
-	this->CurrentScope = MakeShared<FUnrealLuaSyntaxParserScope>(parentScope, keyword, this->GetCurrentLineNumber());
+	this->CurrentScope = MakeShared<FUnrealLuaSyntaxParserScope>(parentScope, keyword, this->GetCurrentLineNumber(), isFunction);
 	parentScope->AddChildScope(this->CurrentScope);
 	verify(this->CurrentScope->GetScopeLevel() > 0)
 	verify(this->CurrentScope->GetScopeLevel() == parentScope->GetScopeLevel() + 1)
+}
+
+void FLuaSyntaxParserState::SetScopeFunctionName(const FString& funcName)
+{
+	verify(!this->CurrentScope->IsGlobalScope())
+	verify(this->CurrentScope->IsFunctionScope());
+	this->CurrentScope->SetScopeFunctionName(funcName);
 }
 
 bool FLuaSyntaxParserState::LeaveScope(const FString& keyword)
@@ -183,6 +190,7 @@ int32 FLuaSyntaxParserState::GetCurrentScopeLevel() const
 void FLuaSyntaxParserState::NewLine(int32 lineNumber)
 {
 	this->LineNumber = lineNumber;
+	this->bFirstInLine = true;
 }
 
 void FLuaSyntaxParserState::SetLineOffset(FTextRange offset)
@@ -304,4 +312,20 @@ TSharedPtr<FUnrealLuaSyntaxTextRun> FLuaSyntaxParserState::GetPreviousLineRun()
 void FLuaSyntaxParserState::SetPreviousLineRun(TSharedPtr<FUnrealLuaSyntaxTextRun> previousLineRun)
 {
 	this->PreviousLineRun = previousLineRun;
+}
+
+bool FLuaSyntaxParserState::IsFirstInLine() const
+{
+	return this->bFirstInLine;
+}
+
+void FLuaSyntaxParserState::SetNotFirstInLine()
+{
+	this->bFirstInLine = false;
+}
+
+const FUnrealLuaSyntaxParserScope& FLuaSyntaxParserState::GetCurrentScope() const
+{
+	verify(this->CurrentScope != nullptr);
+	return *this->CurrentScope;
 }

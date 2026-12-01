@@ -9,6 +9,7 @@
 #include "FileSystem/UnrealLuaFileSystemEntry.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/MultiBox/MultiBoxBuilder.h"
+#include "Framework/Styling/EditableTextBoxWidgetStyle.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Subsystem/UnrealLuaFileSystem.h"
@@ -103,9 +104,11 @@ void SLuaScriptEditorFileBrowser::Construct(const FArguments& InArgs)
 	UUnrealLuaFileSystem* fileSystem = UUnrealLuaFileSystem::Get();
 	
 	fileSystem->GetOnFileSystemChangedDelegate().AddSP(this, &SLuaScriptEditorFileBrowser::NotifyFileSystemChanged);
-	this->OnFileDoubleClicked = InArgs._OnFileDoubleClicked;
+	this->OnFileAction = InArgs._OnFileAction;
 	this->OnTreeRebuilt = InArgs._OnFileTreeRebuilt;
-	this->OnRequestDefaultScriptFile = InArgs._OnRequestDefaultScriptFile;
+	this->OnRequestNewDefaultScriptFile = InArgs._OnRequestDefaultScriptFile;
+	this->OnFileAction = InArgs._OnFileAction;
+	this->OnRequestNewUnrealTypeFile = InArgs._OnRequestNewUnrealTypeFile;
 	this->ChildSlot 
 	[
 		SNew(SOverlay)
@@ -354,7 +357,7 @@ void SLuaScriptEditorFileBrowser::NotfiyDeleteItem(TWeakPtr<FUnrealLuaFileSystem
 			SAssignNew(yesButton, SButton)
 			[
 				SNew(STextBlock)
-				.Text(FText::AsCultureInvariant("Yes") )
+				.Text(FText::AsCultureInvariant("Delete") )
 				.Visibility(EVisibility::SelfHitTestInvisible)
 			]
 			.OnClicked_Lambda([toDelete, menuWidget, this]() { this->NotifyCommitDelete(toDelete, ETextCommit::Type::OnEnter); FSlateApplication::Get().DismissMenuByWidget(menuWidget); return FReply::Handled();})
@@ -365,7 +368,7 @@ void SLuaScriptEditorFileBrowser::NotfiyDeleteItem(TWeakPtr<FUnrealLuaFileSystem
 			SNew(SButton)
 			[
 				SNew(STextBlock)
-				.Text(FText::AsCultureInvariant("No") )
+				.Text(FText::AsCultureInvariant("Cancel") )
 				.Visibility(EVisibility::SelfHitTestInvisible)
 			]
 			.OnClicked_Lambda([menuWidget](){ FSlateApplication::Get().DismissMenuByWidget(menuWidget); return FReply::Handled(); })
@@ -425,14 +428,89 @@ void SLuaScriptEditorFileBrowser::NotifyCreateNewFile(const TWeakPtr<FUnrealLuaF
 	
 	menuBuilder.BeginSection(NAME_None, {});
 
-	TSharedRef<SEditableTextBox> widget = SNew(SEditableTextBox)
+	const FString& parentDirectoryPath = parentDirectoryPtr.Pin()->GetFullPath();
+	FString fullPath = FPaths::ConvertRelativePathToFull(parentDirectoryPath);
+	
+	TSharedRef<SVerticalBox> menuWidget = SNew(SVerticalBox);
+	menuWidget->AddSlot()
+	.AutoHeight()
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center)
+	[
+		SNew(STextBlock)
+		.Text(FText::AsCultureInvariant("Create new file in directory") )
+		.Justification(ETextJustify::Center)
+	];
+		
+	menuWidget->AddSlot()
+	.AutoHeight()
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center)
+	.Padding(10,2,10,2)
+	[
+		SNew(STextBlock)
+		.Text(FText::AsCultureInvariant(*fullPath) )
+		.Justification(ETextJustify::Center)
+	];
+		
+	TSharedRef<SEditableTextBox> textboxWidget = SNew(SEditableTextBox)
 		.OnTextCommitted_Lambda([this, parentDirectoryPtr](const FText& text, ETextCommit::Type type)
 		{
 			this->NotifyCommitNewFile(parentDirectoryPtr, text, type);
 		})
 		.MinDesiredWidth(100);
+	
+	menuWidget->AddSlot()
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center) 
+	[ 
+		textboxWidget 
+	];
+	
+	TWeakPtr<SEditableTextBox> textboxWidgetWeak = textboxWidget;
+	
+	TSharedPtr<SButton> yesButton = nullptr;
+	TSharedRef<SHorizontalBox> buttonBox = SNew(SHorizontalBox);
+	buttonBox->AddSlot()
+	.AutoWidth()
+	[
+		SAssignNew(yesButton, SButton)
+		[
+			SNew(STextBlock)
+			.Text(FText::AsCultureInvariant("Create") )
+			.Visibility(EVisibility::SelfHitTestInvisible)
+		]
+		.OnClicked_Lambda([parentDirectoryPtr, menuWidget, textboxWidgetWeak, this]()
+		{
+			if (textboxWidgetWeak.IsValid())
+			{
+				this->NotifyCommitNewFile(parentDirectoryPtr, textboxWidgetWeak.Pin()->GetText(), ETextCommit::OnEnter);
+			}
+			FSlateApplication::Get().DismissMenuByWidget(menuWidget); return FReply::Handled();
+		})
+	];
+	buttonBox->AddSlot()
+	.AutoWidth()
+	[
+		SNew(SButton)
+		[
+			SNew(STextBlock)
+			.Text(FText::AsCultureInvariant("Cancel") )
+			.Visibility(EVisibility::SelfHitTestInvisible)
+		]
+		.OnClicked_Lambda([menuWidget](){ FSlateApplication::Get().DismissMenuByWidget(menuWidget); return FReply::Handled(); })
+	];
+		
+	menuWidget->AddSlot()
+	.AutoHeight()
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center)
+	[
+		buttonBox
+	];
 
-	menuBuilder.AddWidget(widget, FText::AsCultureInvariant("New Filename"), true, false);
+
+	menuBuilder.AddWidget(menuWidget, FText::GetEmpty(), true, false);
 
 	menuBuilder.EndSection();
 
@@ -449,15 +527,14 @@ void SLuaScriptEditorFileBrowser::NotifyCreateNewFile(const TWeakPtr<FUnrealLuaF
 		FPopupTransitionEffect::ContextMenu, false
 	);
 	
-	FSlateApplication::Get().SetKeyboardFocus(widget);
-	FSlateApplication::Get().SetAllUserFocus(widget);
+	FSlateApplication::Get().SetKeyboardFocus(textboxWidget);
+	FSlateApplication::Get().SetAllUserFocus(textboxWidget);
 }
 
 void SLuaScriptEditorFileBrowser::NotifyCommitNewFile(const TWeakPtr<FUnrealLuaFileSystemEntry>& parentDirectoryPtr, const FText& fileNameText, ETextCommit::Type type)
 {
 	if (type != ETextCommit::Type::OnEnter)
 	{
-		UE_LOG(LogTemp, Log, TEXT("NOt enter"))
 		return;
 	}
 	if (!parentDirectoryPtr.IsValid())
@@ -470,8 +547,17 @@ void SLuaScriptEditorFileBrowser::NotifyCommitNewFile(const TWeakPtr<FUnrealLuaF
 	bool success = UUnrealLuaFileSystem::Get()->CreateNewFile(parentDirectory.ToSharedRef(), fileNameText.ToString());
 	if (success)
 	{
-		UE_LOG(LogTemp, Log, TEXT("success"))
 		this->FileTreeView->SetItemExpansion(parentDirectory, true);
+		FString fileName = fileNameText.ToString();
+		if (!fileName.EndsWith(".lua"))
+		{
+			fileName.Append(".lua");
+		}	
+		TSharedPtr<FUnrealLuaFileSystemEntry> fileHandle = parentDirectory->FindChild(fileName);
+		if (fileHandle.IsValid())
+		{
+			this->OnFileAction.ExecuteIfBound(EFileAction::NewFile, fileHandle);
+		}
 	}
 }
 
@@ -488,14 +574,89 @@ void SLuaScriptEditorFileBrowser::NotifyCreateNewDirectory(const TWeakPtr<FUnrea
 	
 	menuBuilder.BeginSection(NAME_None, {});
 
-	TSharedRef<SEditableTextBox> widget = SNew(SEditableTextBox)
+	const FString& parentDirectoryPath = parentDirectoryPtr.Pin()->GetFullPath();
+	FString fullPath = FPaths::ConvertRelativePathToFull(parentDirectoryPath);
+	
+	TSharedRef<SVerticalBox> menuWidget = SNew(SVerticalBox);
+	menuWidget->AddSlot()
+	.AutoHeight()
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center)
+	[
+		SNew(STextBlock)
+		.Text(FText::AsCultureInvariant("Create new directory in parent directory") )
+		.Justification(ETextJustify::Center)
+	];
+		
+	menuWidget->AddSlot()
+	.AutoHeight()
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center)
+	.Padding(10,2,10,2)
+	[
+		SNew(STextBlock)
+		.Text(FText::AsCultureInvariant(*fullPath) )
+		.Justification(ETextJustify::Center)
+	];
+		
+	TSharedRef<SEditableTextBox> textboxWidget = SNew(SEditableTextBox)
 		.OnTextCommitted_Lambda([this, parentDirectoryPtr](const FText& text, ETextCommit::Type type)
 		{
 			this->NotifyCommitNewDirectory(parentDirectoryPtr, text, type);
 		})
 		.MinDesiredWidth(100); 
 	
-	menuBuilder.AddWidget(widget, FText::AsCultureInvariant("New Directory"), true, false);
+	menuWidget->AddSlot()
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center) 
+	[ 
+		textboxWidget 
+	];
+	
+	TWeakPtr<SEditableTextBox> textboxWidgetWeak = textboxWidget;
+	
+	TSharedPtr<SButton> yesButton = nullptr;
+	TSharedRef<SHorizontalBox> buttonBox = SNew(SHorizontalBox);
+	buttonBox->AddSlot()
+	.AutoWidth()
+	[
+		SAssignNew(yesButton, SButton)
+		[
+			SNew(STextBlock)
+			.Text(FText::AsCultureInvariant("Create") )
+			.Visibility(EVisibility::SelfHitTestInvisible)
+		]
+		.OnClicked_Lambda([parentDirectoryPtr, menuWidget, textboxWidgetWeak, this]()
+		{
+			if (textboxWidgetWeak.IsValid())
+			{
+				this->NotifyCommitNewDirectory(parentDirectoryPtr, textboxWidgetWeak.Pin()->GetText(), ETextCommit::OnEnter);
+			}
+			FSlateApplication::Get().DismissMenuByWidget(menuWidget); return FReply::Handled();
+		})
+	];
+	buttonBox->AddSlot()
+	.AutoWidth()
+	[
+		SNew(SButton)
+		[
+			SNew(STextBlock)
+			.Text(FText::AsCultureInvariant("Cancel") )
+			.Visibility(EVisibility::SelfHitTestInvisible)
+		]
+		.OnClicked_Lambda([menuWidget](){ FSlateApplication::Get().DismissMenuByWidget(menuWidget); return FReply::Handled(); })
+	];
+		
+	menuWidget->AddSlot()
+	.AutoHeight()
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center)
+	[
+		buttonBox
+	];
+	
+	
+	menuBuilder.AddWidget(menuWidget, FText::GetEmpty(), true, false);
 
 	menuBuilder.EndSection();
 
@@ -512,8 +673,8 @@ void SLuaScriptEditorFileBrowser::NotifyCreateNewDirectory(const TWeakPtr<FUnrea
 		FPopupTransitionEffect::ContextMenu, false
 	);
 	
-	FSlateApplication::Get().SetKeyboardFocus(widget);
-	FSlateApplication::Get().SetAllUserFocus(widget);
+	FSlateApplication::Get().SetKeyboardFocus(textboxWidget);
+	FSlateApplication::Get().SetAllUserFocus(textboxWidget);
 }
 
 void SLuaScriptEditorFileBrowser::NotifyCommitNewDirectory(const TWeakPtr<FUnrealLuaFileSystemEntry>& parentDirectoryPtr, const FText& directoryNameText, ETextCommit::Type type)
@@ -533,7 +694,12 @@ void SLuaScriptEditorFileBrowser::NotifyCommitNewDirectory(const TWeakPtr<FUnrea
 
 void SLuaScriptEditorFileBrowser::NotifyRequestCreateNewDefaultScriptFile(const TWeakPtr<FUnrealLuaFileSystemEntry>& parentDirectoryPtr) const
 {
-	this->OnRequestDefaultScriptFile.ExecuteIfBound(parentDirectoryPtr.Pin());
+	this->OnRequestNewDefaultScriptFile.ExecuteIfBound(parentDirectoryPtr.Pin());
+}
+
+void SLuaScriptEditorFileBrowser::NotifyRequestCreateNewCompiledTypeFile(UClass* type, const TWeakPtr<FUnrealLuaFileSystemEntry>& parentDirectoryPtr)
+{
+	this->OnRequestNewUnrealTypeFile.ExecuteIfBound(type, parentDirectoryPtr.Pin());
 }
 
 void SLuaScriptEditorFileBrowser::NotifyItemExpansionChanged(TSharedPtr<FUnrealLuaFileSystemEntry> treeItem, bool bIsExpanded)
@@ -564,25 +730,19 @@ void SLuaScriptEditorFileBrowser::NotifyTreeItemClicked(TSharedPtr<FUnrealLuaFil
 
 void SLuaScriptEditorFileBrowser::NotifyTreeItemDoubleClicked(TSharedPtr<FUnrealLuaFileSystemEntry> entry)
 {
+	if (!entry.IsValid())
+	{
+		return;
+	}
 	if (entry->IsFile())
 	{
-		this->OnFileDoubleClicked.ExecuteIfBound(entry);
+		this->OnFileAction.ExecuteIfBound(EFileAction::OpenFile, entry);
 	}
 	else if (entry->IsDirectory() && entry->HasChildren())
 	{
 		bool isExpanded = this->FileTreeView->IsItemExpanded(entry);
 		this->FileTreeView->SetItemExpansion(entry, !isExpanded);
 	}
-}
-
-void SLuaScriptEditorFileBrowser::OnLuaFileDoubleClicked(const TWeakPtr<FUnrealLuaFileSystemEntry>& entry)
-{
-	checkNoEntry();
-	if (!entry.IsValid())
-	{
-		return;
-	}
-	this->OnFileDoubleClicked.ExecuteIfBound(entry.Pin());
 }
 
 TSharedPtr<SWidget> SLuaScriptEditorFileBrowser::RequestContextMenu()
@@ -603,6 +763,7 @@ TSharedPtr<SWidget> SLuaScriptEditorFileBrowser::RequestContextMenu()
 		{
 			if (item->CanBeDeleted())
 			{
+				menuBuilder.AddMenuEntry(LOCTEXT("Deletelabel", "Open"),LOCTEXT("DeleteFileTip", "Open File"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItemPtr] (){ this->NotifyTreeItemDoubleClicked(weakItemPtr.Pin());})));
 				menuBuilder.AddMenuEntry(LOCTEXT("Deletelabel", "Delete"),LOCTEXT("DeleteFileTip", "Delete File"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItemPtr] (){ this->NotfiyDeleteItem(weakItemPtr);})));
 			}
 		}
@@ -613,6 +774,7 @@ TSharedPtr<SWidget> SLuaScriptEditorFileBrowser::RequestContextMenu()
 	{
 		verify(item->IsDirectory());
 		
+		bool makeWidget = true;
 		TWeakPtr<FUnrealLuaFileSystemEntry> weakItemPtr = item;
 		FMenuBuilder menuBuilder{true, nullptr};
 		menuBuilder.BeginSection(NAME_None, {});
@@ -620,6 +782,15 @@ TSharedPtr<SWidget> SLuaScriptEditorFileBrowser::RequestContextMenu()
 			if (item->IsInDefaultScriptDirectory())
 			{
 				menuBuilder.AddMenuEntry(LOCTEXT("NewFileLabel", "New Default Script"),LOCTEXT("NewFileTip", "Create new default Lua script"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItemPtr] (){ this->NotifyRequestCreateNewDefaultScriptFile(weakItemPtr);})));
+			}
+			else if (item->IsInUnrealTypesDirectory())
+			{
+				if (!item->IsUnrealTypesBackupDirectory())
+				{
+					menuBuilder.AddMenuEntry(LOCTEXT("NewUClassFileLabel", "New UClass Script"),LOCTEXT("NewUClassFileTip", "Create new UClass as a Lua script"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItemPtr] (){ this->NotifyRequestCreateNewCompiledTypeFile(UClass::StaticClass(), weakItemPtr);})));
+					menuBuilder.AddMenuEntry(LOCTEXT("NewUScriptStructFileLabel", "New UScriptStruct Script"),LOCTEXT("NewUScriptStructFileTip", "Create new UScriptClass as a Lua script"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItemPtr] (){ this->NotifyRequestCreateNewCompiledTypeFile(UScriptStruct::StaticClass(), weakItemPtr);})));
+					menuBuilder.AddMenuEntry(LOCTEXT("NewUEnumFileLabel", "New UEnum Script"),LOCTEXT("NewUEnumFileTip", "Create new UEnum as a Lua script"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItemPtr] (){ this->NotifyRequestCreateNewCompiledTypeFile(UEnum::StaticClass(), weakItemPtr);})));	
+				}
 			}
 			else
 			{
@@ -629,11 +800,12 @@ TSharedPtr<SWidget> SLuaScriptEditorFileBrowser::RequestContextMenu()
 			if (item->CanBeDeleted())
 			{
 				menuBuilder.AddMenuEntry(LOCTEXT("Deletelabel", "Delete"),LOCTEXT("DeleteFileTip", "Delete Directory"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItemPtr] (){ this->NotfiyDeleteItem(weakItemPtr);})));
-			}
+			}	
 		}
 		menuBuilder.EndSection();
 		return menuBuilder.MakeWidget();
 	}
+
 	return nullptr;
 }
 

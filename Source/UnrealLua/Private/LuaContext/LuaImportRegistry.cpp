@@ -211,7 +211,7 @@ sol::object FLuaImportRegistry::UImportPath(const std::string_view& key, sol::th
 		obj = StaticLoadObject(UObject::StaticClass(), nullptr, *name.ToString());
 		if(!obj)
 		{
-			LUA_LOG_ERROR("Failed to import %hs : Path did not result in a valid object", key.data())
+			LUA_LOG_ERROR(thisState, "Failed to import %hs : Path did not result in a valid object", key.data())
 			return sol::nil;
 		}
 	}
@@ -262,7 +262,7 @@ sol::object FLuaImportRegistry::UImportPath(const std::string_view& key, sol::th
 	}
 	if(!result.valid())
 	{
-		LUA_LOG_ERROR("Failed to import %hs : Path did not result in a valid UClass / UEnum / UScriptStruct object. Only objects of these types can be imported!", key.data())
+		LUA_LOG_ERROR(thisState,"Failed to import %hs : Path did not result in a valid UClass / UEnum / UScriptStruct object. Only objects of these types can be imported!", key.data())
 		return sol::nil;
 	}
 	else
@@ -314,7 +314,7 @@ void FLuaImportRegistry::__newindex(sol::object key, sol::object value, sol::thi
 		sol::table registryTable = ctx->GetRegistryTable();
 		if(registryTable[key].valid())
 		{
-			LUA_LOG_ERROR("LuaImportRegistry name conflict: Can not __new_index-import %hs, alias already taken", strv.data());
+			LUA_LOG_ERROR(thisState, "LuaImportRegistry name conflict: Can not __new_index-import %hs, alias already taken", strv.data());
 			return;
 		}
 		
@@ -342,14 +342,13 @@ void FLuaImportRegistry::__newindex(sol::object key, sol::object value, sol::thi
 		if (!validType)
 		{
 			std::string typeStr = UnrealLua::LuaTypes::TypeInfo::UType(value, true, -1);
-			LUA_LOG_ERROR("Invalid type to import to Lua Import registry: %hs", typeStr.data());
+			LUA_LOG_ERROR(thisState, "Invalid type to import to Lua Import registry: %hs", typeStr.data());
 			return;			
 		}
 		registryTable[key] = value;
 	}
 	else
 	{
-		LUA_LOG_ERROR("DERP_newindex!")
 		checkNoEntry()
 	}
 }
@@ -412,7 +411,7 @@ void FLuaImportRegistry::RegisterUClass(UClass* uclass, FScopedLuaContext& ctx)
 	
 	if(registryTable[key].valid())
 	{
-		LUA_LOG_ERROR("LuaImportRegistry name conflict: UClass entry %s already taken",*className)
+		LUA_LOG_ERROR(ctx.GetLuaThisState(), "LuaImportRegistry name conflict: UClass entry %s already taken",*className)
 		return;
 	}
 	//LUA_LOG_ERROR("Registering UClass %hs",key.c_str())
@@ -478,7 +477,7 @@ void FLuaImportRegistry::RegisterUScriptStruct(UScriptStruct* scriptStruct, FSco
 	key += StringCast<char>(*classNameStr).Get();
 	if(registryTable[key].valid())
 	{
-		LUA_LOG_ERROR("LuaImportRegistry name conflict: UScriptStruct entry %s already taken",*classNameStr)
+		LUA_LOG_ERROR(ctx.GetLuaThisState(), "LuaImportRegistry name conflict: UScriptStruct entry %s already taken",*classNameStr)
 		return;
 	}
 	lua["UE"][key] = scriptStruct;
@@ -530,7 +529,7 @@ void FLuaImportRegistry::RegisterUEnum(UEnum* uenum, FScopedLuaContext& ctx)
 		
 	if(registryTable[key].valid())
 	{
-		LUA_LOG_ERROR("LuaImportRegistry name conflict: UEnum entry %s already taken",*enumName)
+		LUA_LOG_ERROR(ctx.GetLuaThisState(), "LuaImportRegistry name conflict: UEnum entry %s already taken",*enumName)
 		return;
 	}
 		
@@ -614,7 +613,7 @@ void FLuaImportRegistry::RegisterBlueprintLibrary(UBlueprintFunctionLibrary* lib
 	if(existing.valid())
 	{
 		//std::string other = lua["tostring"](existing).get<std::string>();
-		LUA_LOG_ERROR("LuaImportRegistry name conflict: Blueprint Function Library entry %s already taken",*className)
+		LUA_LOG_ERROR(ctx.GetLuaThisState(), "LuaImportRegistry name conflict: Blueprint Function Library entry %s already taken",*className)
 		return;
 	}
 	registryTable[key] = lib;

@@ -152,7 +152,14 @@ void FLuaScriptInstanceHandle::InitializeLuaReplication() const
 	{
 		return;
 	}
-	verify(this->GetLuaScriptCollection() != nullptr);
+	
+	UWorld* world = obj->GetWorld();
+	
+	if(!world || world->GetNetMode() == ENetMode::NM_Standalone)
+	{
+		return;
+	}
+	
 	FLuaUObjectItem& item = UnrealLua::UObjectRegistry::GetUObjectItem(obj);
 	
 	FLuaNetHandle netHandle{};
@@ -162,13 +169,6 @@ void FLuaScriptInstanceHandle::InitializeLuaReplication() const
 	}
 	item.NetHandle = netHandle;
 	
-	UWorld* world = obj->GetWorld();
-	
-	if(!world || world->GetNetMode() == ENetMode::NM_Standalone)
-	{
-		return;
-	}
-
 	if(coll->AutoRegisterReplicatedSubobject() && (obj->IsNameStableForNetworking() || obj->IsSupportedForNetworking()))
     {
     	if(!obj->IsA<AActor>() && !obj->IsA<UActorComponent>())

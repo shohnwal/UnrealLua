@@ -46,16 +46,26 @@ public:
 };
 
 DECLARE_DELEGATE_OneParam(FUnrealLuaFileDelegate, TSharedPtr<FUnrealLuaFileSystemEntry> item)
+DECLARE_DELEGATE_TwoParams(FUnrealLuaUnrealTypeFileDelegate, UClass* type, TSharedPtr<FUnrealLuaFileSystemEntry> parentDirectory)
 DECLARE_DELEGATE_OneParam(FUnrealLuaFileTreeRebuiltDelegate, const TArray<TSharedPtr<FUnrealLuaFileSystemEntry>>& treeItems)
 class SLuaScriptEditorFileBrowser : public SCompoundWidget
 {
 public:
+	enum class EFileAction : uint8
+	{
+		NewFile,
+		OpenFile,
+		DeleteFile
+	};
+	
+	DECLARE_DELEGATE_TwoParams(FUnrealLuaFileActionDelegate, EFileAction fileAction, TSharedPtr<FUnrealLuaFileSystemEntry> item)
+	
 	SLATE_BEGIN_ARGS(SLuaScriptEditorFileBrowser)
 		{
 		}
-	SLATE_EVENT(FUnrealLuaFileDelegate, OnFileDoubleClicked)
-	SLATE_EVENT(FUnrealLuaFileDelegate, OnFileDeletedClicked)
 	SLATE_EVENT(FUnrealLuaFileDelegate, OnRequestDefaultScriptFile)
+	SLATE_EVENT(FUnrealLuaFileActionDelegate, OnFileAction)
+	SLATE_EVENT(FUnrealLuaUnrealTypeFileDelegate, OnRequestNewUnrealTypeFile)
 	SLATE_EVENT(FUnrealLuaFileTreeRebuiltDelegate, OnFileTreeRebuilt)
 	SLATE_END_ARGS()
 
@@ -87,13 +97,13 @@ public:
 	void NotifyCreateNewDirectory(const TWeakPtr<FUnrealLuaFileSystemEntry>& parentDirectory);
 	void NotifyCommitNewDirectory(const TWeakPtr<FUnrealLuaFileSystemEntry>& parentDirectory, const FText& fileName, ETextCommit::Type type);
 	void NotifyRequestCreateNewDefaultScriptFile(const TWeakPtr<FUnrealLuaFileSystemEntry>& parentDirectoryPtr) const;
+	void NotifyRequestCreateNewCompiledTypeFile(UClass* type, const TWeakPtr<FUnrealLuaFileSystemEntry>& parentDirectoryPtr);
 	
 	void NotifyItemExpansionChanged(TSharedPtr<FUnrealLuaFileSystemEntry> treeItem, bool bIsExpanded);
 	void NotifyFileSystemChanged();
 	
 	void NotifyTreeItemClicked(TSharedPtr<FUnrealLuaFileSystemEntry> entry);
 	void NotifyTreeItemDoubleClicked(TSharedPtr<FUnrealLuaFileSystemEntry> entry);
-	void OnLuaFileDoubleClicked(const TWeakPtr<FUnrealLuaFileSystemEntry>& entry);
 	
 	TSharedPtr<SWidget> RequestContextMenu();
 
@@ -102,9 +112,9 @@ public:
 	FReply NotifyFileBrowserItemDragDetected(const FGeometry& geometry, const FPointerEvent& pointerEvent, const TWeakPtr<FUnrealLuaFileSystemEntry>& fileItem);
 	FReply NotifyDropOnTreeItem(const FDragDropEvent& DragDropEvent, EItemDropZone ItemDropZone, TSharedPtr<FUnrealLuaFileSystemEntry> UnrealLuaFileSystemEntry);
 
-	FUnrealLuaFileDelegate OnFileDoubleClicked = {};
-	FUnrealLuaFileDelegate OnFileDeleted = {};
-	FUnrealLuaFileDelegate OnRequestDefaultScriptFile = {};
+	FUnrealLuaFileActionDelegate OnFileAction = {};
+	FUnrealLuaFileDelegate OnRequestNewDefaultScriptFile = {};
+	FUnrealLuaUnrealTypeFileDelegate OnRequestNewUnrealTypeFile = {};
 	FUnrealLuaFileTreeRebuiltDelegate OnTreeRebuilt = {};
 
 	TSharedPtr<STreeView<TSharedPtr<FUnrealLuaFileSystemEntry>>> FileTreeView = {};

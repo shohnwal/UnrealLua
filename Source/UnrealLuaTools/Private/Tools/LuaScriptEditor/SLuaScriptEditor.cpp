@@ -60,7 +60,7 @@ void SLuaScriptEditor::Construct(const FArguments& InArgs)
 	.GameScreenAlignment(InArgs._GameScreenAlignment)
 	.InitiallyHidden(InArgs._InitiallyHidden)
 	.StartAsWindow(InArgs._StartAsWindow)
-	.DraggableInGameScreen(true)
+	.DockingMode(EDockableWindowDockingMode::Draggable)
 	);
 	
 	this->WindowBodyVBox->AddSlot()
@@ -105,7 +105,7 @@ void SLuaScriptEditor::Construct(const FArguments& InArgs)
 						.ToolTipText(FText::AsCultureInvariant("File Browser"))
 						[
 							SNew(STextBlock)
-							.Text(FText::AsCultureInvariant("Project Files"))
+							.Text(FText::AsCultureInvariant("File Browser"))
 						]
 						.OnClicked_Lambda([this]() { this->FileBrowserAndToolsSwitcher->SetActiveWidgetIndex(0); return FReply::Handled();})
 					]
@@ -156,9 +156,10 @@ void SLuaScriptEditor::Construct(const FArguments& InArgs)
 						[
 							SAssignNew(FileBrowser, SLuaScriptEditorFileBrowser)
 							.Visibility(EVisibility::SelfHitTestInvisible)
-							.OnFileDoubleClicked(this, &SLuaScriptEditor::NotifyFileBrowserFileDoubleClicked)
+							.OnFileAction(this, &SLuaScriptEditor::NotifyFileBrowserFileAction)
 							.OnFileTreeRebuilt(this, &SLuaScriptEditor::NotifyFileTreeRebuilt)
 							.OnRequestDefaultScriptFile(this, &SLuaScriptEditor::NotifyRequestCreateDefaultScriptFile)
+							.OnRequestNewUnrealTypeFile(this, &SLuaScriptEditor::NotifyRequestNewUnrealTypeFile)
 						]
 					]
 					+ SWidgetSwitcher::Slot()
@@ -259,24 +260,26 @@ void SLuaScriptEditor::Construct(const FArguments& InArgs)
 	this->FileBrowser->RebuildFileTree();
 
 	//always open a tab
-	this->FileTabsSwitcher->CreateUnownedTab();
+	//this->FileTabsSwitcher->CreateUnownedTab();
 	
+	this->TopPartBorder->SetVisibility(EVisibility::Collapsed);
+
 	this->TopPartBorder.Get()->SetContent(
 		SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot()
-		[
-			SNew(SButton)
-			.ToolTipText(FText::AsCultureInvariant("Create New File"))
-			[
-				SNew(STextBlock)
-				.Text(FText::AsCultureInvariant("New"))
-			]
-			.OnClicked(this, &SLuaScriptEditor::NotifyNewFileButtonPressed)
-		]
-		.HAlign(HAlign_Left)
-		.VAlign(VAlign_Center)
-		.AutoWidth()
-		.Padding(0,0,2,0)
+		//+ SHorizontalBox::Slot()
+		//[
+		//	SNew(SButton)
+		//	.ToolTipText(FText::AsCultureInvariant("Create New File"))
+		//	[
+		//		SNew(STextBlock)
+		//		.Text(FText::AsCultureInvariant("New"))
+		//	]
+		//	.OnClicked(this, &SLuaScriptEditor::NotifyNewFileButtonPressed)
+		//]
+		//.HAlign(HAlign_Left)
+		//.VAlign(VAlign_Center)
+		//.AutoWidth()
+		//.Padding(0,0,2,0)
 		//+ SHorizontalBox::Slot()
 		//[
 		//	SNew(SButton)
@@ -315,20 +318,20 @@ void SLuaScriptEditor::Construct(const FArguments& InArgs)
 		.VAlign(VAlign_Center)
 		.AutoWidth()
 		.Padding(0,0,2,0)
-		+ SHorizontalBox::Slot()
-		[
-			ConstructFilePathText(InArgs)
-		]
-		.HAlign(HAlign_Fill)
-		.VAlign(VAlign_Center)
-		.AutoWidth()
-		+ SHorizontalBox::Slot()
-		[
-			ConstructFileExistsBlock(InArgs)
-		]
-		.HAlign(HAlign_Fill)
-		.VAlign(VAlign_Center)
-		.AutoWidth()
+		//+ SHorizontalBox::Slot()
+		//[
+		//	ConstructFilePathText(InArgs)
+		//]
+		//.HAlign(HAlign_Fill)
+		//.VAlign(VAlign_Center)
+		//.AutoWidth()
+		//+ SHorizontalBox::Slot()
+		//[
+		//	ConstructFileExistsBlock(InArgs)
+		//]
+		//.HAlign(HAlign_Fill)
+		//.VAlign(VAlign_Center)
+		//.AutoWidth()
 		+ SHorizontalBox::Slot()
 		[
 			SNew( SButton )
@@ -516,7 +519,7 @@ void SLuaScriptEditor::OpenFile(const FString& filePath, bool andShow)
 	if (descriptor.IsValid())
 	{
 		this->FileBrowser->ExpandItemChain(descriptor);
-		this->NotifyFileBrowserFileDoubleClicked(descriptor.Pin());
+		this->NotifyFileBrowserFileAction(SLuaScriptEditorFileBrowser::EFileAction::OpenFile, descriptor.Pin());
 		if (andShow)
 		{
 			this->Show();
@@ -545,14 +548,12 @@ void SLuaScriptEditor::OpenNewTabCreateDefaultScript(UClass* uclass)
 	TWeakPtr<FUnrealLuaFileSystemEntry> descriptor = fileSystem->FindFileDescriptorForFilePath(*path);
 	if (descriptor.IsValid())
 	{
-		LUA_LOG("Valid descriptor")
 		this->FileBrowser->ExpandItemChain(descriptor);
-		this->NotifyFileBrowserFileDoubleClicked(descriptor.Pin());
+		this->NotifyFileBrowserFileAction(SLuaScriptEditorFileBrowser::EFileAction::OpenFile,descriptor.Pin());
 		this->Show();
 	}
 	else
 	{
-		LUA_LOG("No valid descriptor")
 		const FString fullPath = FPaths::ConvertRelativePathToFull(path);
 		this->FileTabsSwitcher->CreateNewDefaultLuaScriptTab(fullPath, uclass);
 		this->Show();
@@ -985,18 +986,30 @@ void SLuaScriptEditor::NotifyRequestCreateDefaultScriptFile(TSharedPtr<FUnrealLu
 	this->FileTabsSwitcher->CreateNewDefaultLuaScriptTab("", nullptr);
 }
 
-void SLuaScriptEditor::NotifyFileBrowserFileDoubleClicked(TSharedPtr<FUnrealLuaFileSystemEntry> treeItemPtr)
+void SLuaScriptEditor::NotifyRequestNewUnrealTypeFile(UClass* baseType, TSharedPtr<FUnrealLuaFileSystemEntry> parentDirectory)
 {
-	if (!treeItemPtr.IsValid())
+	if (!baseType || !parentDirectory.IsValid() || !parentDirectory->IsDirectory())
 	{
 		return;
 	}
-	verify(treeItemPtr->IsFile());
-	const FString& fileName = treeItemPtr->GetFileSystemName();
-	verifyf(fileName.EndsWith(".lua"), TEXT("Expected .lua file, but fullpath file was %s"), *treeItemPtr->GetFullPath());
-	int32 foundIndex = INDEX_NONE;
-	this->FileTabsSwitcher->CreateTabFromFileHandle(treeItemPtr);		
+	
 }
+
+void SLuaScriptEditor::NotifyFileBrowserFileAction(SLuaScriptEditorFileBrowser::EFileAction fileAction, TSharedPtr<FUnrealLuaFileSystemEntry> fileHandle) const
+{
+	if (!fileHandle.IsValid())
+	{
+		return;
+	}
+	if (fileAction == SLuaScriptEditorFileBrowser::EFileAction::OpenFile)
+	{
+		verify(fileHandle->IsFile());
+		const FString& fileName = fileHandle->GetFileSystemName();
+		verifyf(fileName.EndsWith(".lua"), TEXT("Expected .lua file, but file fullpath is %s"), *fileHandle->GetFullPath());
+		this->FileTabsSwitcher->CreateTabFromFileHandle(fileHandle);		
+	}
+}
+
 
 void SLuaScriptEditor::NotifyFileTreeRebuilt(const TArray<TSharedPtr<FUnrealLuaFileSystemEntry>>& treeItems)
 {

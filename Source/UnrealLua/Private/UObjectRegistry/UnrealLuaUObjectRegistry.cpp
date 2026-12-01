@@ -111,6 +111,8 @@ bool UUnrealLuaUObjectRegistry::IsActive() const
 
 FLuaUObjectItem* UUnrealLuaUObjectRegistry::RegisterUObject(const UObject* obj)
 {
+	verify(UUnrealLuaEngineSubsystem::IsGameSessionActive());
+	
 	int32 index = GUObjectArray.ObjectToIndex(obj);
 
 	if(!UnrealLua::UObjectRegistry::GLuaUObjectItemArray.IsValidIndex(index))
@@ -633,11 +635,6 @@ void UUnrealLuaUObjectRegistry::AddLuaReferencedObjects(FReferenceCollector& Col
 		verify(item.IsValid());
 		item->AddReferencedObjects(Collector);
 	};
-}
-
-void UUnrealLuaUObjectRegistry::RefreshOverrideRegistry()
-{
-	this->UClassOverrideRegistry.InitOverrideRegistry();
 }
 
 namespace UnrealLua::UObjectRegistry

@@ -15,6 +15,7 @@ DECLARE_DELEGATE_OneParam( FSimpleClassArrayNativeDelegate, TArray<UClass*>& );
 DECLARE_DELEGATE_OneParam( FSimpleStringDelegate, FString );
 DECLARE_DELEGATE_TwoParams( FDoubleStringDelegate, FString, FString );
 DECLARE_DELEGATE_OneParam( FSimpleBoolDelegate, bool );
+DECLARE_MULTICAST_DELEGATE_OneParam( FBoolMulticastDelegate, bool );
 DECLARE_DELEGATE_OneParam(FStructDelegate, UStruct*);
 DECLARE_DELEGATE_TwoParams(FObjectStringDelegate, UObject*, FString );
 DECLARE_DELEGATE_OneParam(FSimpleWidgetDelegate, TSharedRef<SWidget>);

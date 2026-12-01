@@ -218,7 +218,7 @@ void UUnrealLuaCompiler::BuildInputActions(FScopedLuaContext& ctx)
 	}
 	if(UUnrealLuaEngineSubsystem::IsGameSessionActive())
 	{
-		LUA_LOG_ERROR("Can't build action inputs while a Lua Game Session is active")
+		LUA_LOG_ERROR(nullptr, "Can't build action inputs while a Lua Game Session is active")
 		return;
 	}
 	FLuaPath path;
@@ -293,7 +293,7 @@ void UUnrealLuaCompiler::RunPrototypeLuaFiles(FScopedLuaContext& ctx)
 		{
 			sol::error err = result;
 			std::string msg = err.what();
-			LUA_LOG_ERROR("%hs", msg.c_str())
+			LUA_LOG_ERROR(nullptr, "%hs", msg.c_str())
 			this->ErrorLog.Add("Compilation aborted during Prototype creation");
 			this->ErrorLog.Add(msg.c_str());
 			LUA_LOG("Aborting compilation due to UnrealLua UType error")
@@ -590,7 +590,7 @@ void UUnrealLuaCompiler::SetError(const FString& optionalErrorMsg)
 	UUnrealLuaCompiler* compiler = UUnrealLuaCompiler::Get();
 	if (!compiler)
 	{
-		LUA_LOG_ERROR("No UnrealLua compiler running!")
+		LUA_LOG_ERROR(nullptr, "No UnrealLua compiler running!")
 		checkNoEntry();
 		return;
 	}
@@ -603,7 +603,7 @@ void UUnrealLuaCompiler::SetError(const FString& optionalErrorMsg)
 	{
 		FString genericError = FString::Printf(TEXT("Current file:\n%s\n"), *compiler->CurrentlyRunFilePath);
 		compiler->ErrorLog.EmplaceAt(0, genericError);
-		LUA_LOG_ERROR("%s %s", *genericError, *optionalErrorMsg)
+		LUA_LOG_ERROR(nullptr, "%s %s", *genericError, *optionalErrorMsg)
 	}
 	
 	if (compiler->ShouldThrowLuaOnError())
@@ -654,7 +654,7 @@ void UUnrealLuaCompiler::NotifyEndFrame()
 	if (this->CurrentlyCompiledType.IsValid())
 	{
 		FString name = this->CurrentlyCompiledType->GetTypeNameString();
-		LUA_LOG_ERROR("UnrealLua compiler: Runaway compilation of type: %s", *name)
+		LUA_LOG_ERROR(nullptr, "UnrealLua compiler: Runaway compilation of type: %s", *name)
 		this->ErrorLog.Emplace(FString::Printf(TEXT("UnrealLua compiler: Runaway compilation of type: %s"), *name));
 		EAppReturnType::Type answer = this->DisplayRunawayErrorBox(this->ErrorLog);
 		if (answer == EAppReturnType::Cancel)
@@ -669,7 +669,7 @@ void UUnrealLuaCompiler::NotifyEndFrame()
 		}
 		else
 		{
-			LUA_LOG_ERROR("Unknown response %d", (int32)answer)
+			LUA_LOG_ERROR(nullptr, "Unknown response %d", (int32)answer)
 			checkNoEntry();
 		}
 		UField* field = this->CurrentlyCompiledType->GetCompiledField();

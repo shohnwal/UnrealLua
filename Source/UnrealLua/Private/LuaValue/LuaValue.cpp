@@ -84,6 +84,11 @@ void FLuaValue::ConvertLuaObjectsToHandles()
 	}
 }
 
+bool FLuaValue::IsNumeric() const
+{
+	return this->IsType<int64>() || this->IsType<double>();
+}
+
 
 //The prop arg is either
 //- the UFunction input parameter from UUnrealLuaUtilityBlueprintFunctionLibrary::execSetLuaScriptValue
@@ -112,9 +117,9 @@ ESetLuaValueResult FLuaValue::SetValueFromPropertySource(const FProperty* prop, 
 			
 			UEnum* uenum = numProp->GetIntPropertyEnum();
 			FLuaUObjectItem& enumItem = UnrealLua::UObjectRegistry::GetMetaObjectItem(uenum);
-			FLuaUEnumEntry* entry = enumItem.PropertyMapping.Get<FLuaUEnumMapping>().GetEnumEntryByNumberValue(val);
+			const FLuaUEnumEntry* entry = enumItem.PropertyMapping.Get<FLuaUEnumMapping>().GetEnumEntryByNumberValue(val);
 
-			this->GetData().Emplace<FLuaUEnumEntry*>(entry);			
+			this->GetData().Emplace<FLuaUEnumEntry*>(const_cast<FLuaUEnumEntry*>(entry));			
 		}
 		else if(numProp->IsInteger())
 		{
@@ -257,7 +262,7 @@ ESetLuaValueResult FLuaValue::SetValueFromPropertySource(const FProperty* prop, 
 	return ESetLuaValueResult::Error;
 }
 
-FString FLuaValue::ToValueString() const
+FString FLuaValue::ToValueString(ELuaValueToStringFlags flags) const
 {
 	FString output;
 
@@ -335,7 +340,14 @@ FString FLuaValue::ToValueString() const
 		case LuaValueData::IndexOfType<std::string>():
 		{
 			const std::string& val = this->Get<std::string>();
-			output.Appendf(TEXT("%hs"), val.c_str());
+				if (EnumHasAnyFlags(flags, ELuaValueToStringFlags::StringWithParentheses))
+				{
+					output.Appendf(TEXT("\"%hs\""), val.c_str());
+				}
+				else
+				{
+					output.Appendf(TEXT("%hs"), val.c_str());
+				}
 			break;
 		}
 		case LuaValueData::IndexOfType<FVector2D>():
@@ -501,11 +513,11 @@ FString FLuaValue::GetTypeString() const
 		case LuaValueData::IndexOfType<FLuaTableHandle>(): [[fallthrough]];
 		case LuaValueData::IndexOfType<sol::table>():
 		{
-			return "Lua Table";
+			return "Table";
 		}
 		case LuaValueData::IndexOfType<FLuaCoroutineHandle>():
 		{
-			return "Lua Coroutine";
+			return "Coroutine";
 		}
 		case LuaValueData::IndexOfType<TLuaVariantPtr<FTransform>>():
 		{
@@ -2387,8 +2399,8 @@ bool FLuaValue::NetSerialize(FArchive& ar, UPackageMap* map, bool& bOutSuccess)
 				ar << value;
 				
 				FLuaUObjectItem& enumItem = UnrealLua::UObjectRegistry::GetMetaObjectItem(uenum);
-				FLuaUEnumEntry* entry = enumItem.PropertyMapping.Get<FLuaUEnumMapping>().GetEnumEntryByNumberValue(value);
-				this->Emplace<FLuaUEnumEntry*>(entry);
+				const FLuaUEnumEntry* entry = enumItem.PropertyMapping.Get<FLuaUEnumMapping>().GetEnumEntryByNumberValue(value);
+				this->Emplace<FLuaUEnumEntry*>(const_cast<FLuaUEnumEntry*>(entry));
 			}
 			else
 			{

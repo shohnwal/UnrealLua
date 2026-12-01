@@ -44,7 +44,7 @@ void SLuaScriptValueEditor::Construct(const FArguments& InArgs)
 	.GameScreenAlignment(InArgs._GameScreenAlignment)
 	.StartAsWindow(InArgs._StartAsWindow)
 	.InitiallyHidden(InArgs._InitiallyHidden)
-	.DraggableInGameScreen(true)
+	.DockingMode(EDockableWindowDockingMode::Draggable)
 	);
 
 	

@@ -41,7 +41,7 @@ bool UnrealLua::PropertyHelper::IsCompatibleType(FProperty* prop, sol::object lu
 	if(!interestingFlags)
 	{
 		//no overlapping match with any supported properties
-		LUA_LOG_ERROR("Property %s not compatible by default, property type %s is not supported by UnrealLua", *prop->GetFullName(), *prop->GetCPPType())
+		LUA_LOG_ERROR(luaValue.lua_state(), "Property %s not compatible by default, property type %s is not supported by UnrealLua", *prop->GetFullName(), *prop->GetCPPType())
 		return false;
 	}
 
@@ -157,7 +157,7 @@ bool UnrealLua::PropertyHelper::IsCompatibleType(FProperty* prop, sol::stack_obj
 	if(!interestingFlags)
 	{
 		//no overlapping match with any supported properties
-		LUA_LOG_ERROR("Property %s not compatible by default, property type %s is not supported by UnrealLua", *prop->GetFullName(), *prop->GetCPPType())
+		LUA_LOG_ERROR(luaValue.lua_state(), "Property %s not compatible by default, property type %s is not supported by UnrealLua", *prop->GetFullName(), *prop->GetCPPType())
 		return false;
 	}
 

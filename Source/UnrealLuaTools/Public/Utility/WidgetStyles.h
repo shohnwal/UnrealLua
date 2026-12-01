@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Styling/SlateTypes.h"
+#include "Utility/UnrealLuaSimpleDelegateSignatures.h"
 class FUnrealLuaSyntaxLayoutMarshaller;
 struct FTextBlockStyle;
 struct FEditableTextBoxStyle;
@@ -57,6 +58,10 @@ namespace UnrealLuaTools::SlateStyles
 	UNREALLUATOOLS_API FSimpleMulticastDelegate& GetOnStyleChangedDelegate();
 	UNREALLUATOOLS_API const FEditableTextBoxStyle* GetEditableTextBoxStyle();
 	UNREALLUATOOLS_API void SetEditableTextBoxFontSize(float fontSize);
+	
+	UNREALLUATOOLS_API FBoolMulticastDelegate& GetOnSyntaxHighlightingChangedDelegate();
+	UNREALLUATOOLS_API void SetSyntaxHighlightingEnabled(bool bEnabled);
+	UNREALLUATOOLS_API bool IsSyntaxHighlightingEnabled();
 	
 	UNREALLUATOOLS_API const FLuaSyntaxTextStyle& GetLuaSyntaxStyle();
 	UNREALLUATOOLS_API FVector2f GetEditableTextBoxFontSizeLimits();

@@ -490,7 +490,7 @@ bool ULuaScriptReplicationComponent::SERVER_LuaRpc_Validate(UObject* target, con
 	bool bIgnoreErrors = UUnrealLuaConfig::ShouldIgnoreInvalidServerRPC();
 	if(funcName.IsEmpty())
 	{
-		LUA_LOG_ERROR("LuaRPC: Received empty Lua Server RPC function name for target object '%s'", *GetNameSafe(target))
+		LUA_LOG_ERROR(this->GetOwner(), "LuaRPC: Received empty Lua Server RPC function name for target object '%s'", *GetNameSafe(target))
 		if(bIgnoreErrors)
 		{
 			return true;
@@ -499,7 +499,7 @@ bool ULuaScriptReplicationComponent::SERVER_LuaRpc_Validate(UObject* target, con
 	}
 	if(!IsValid(target))
 	{
-		LUA_LOG_ERROR("LuaRPC: Received invalid UObject %s target for SERVER_LuaRpc function '%s'", *GetNameSafe(target), *funcName)
+		LUA_LOG_ERROR(this->GetOwner(), "LuaRPC: Received invalid UObject %s target for SERVER_LuaRpc function '%s'", *GetNameSafe(target), *funcName)
 		if(bIgnoreErrors)
 		{
 			return true;
@@ -511,7 +511,7 @@ bool ULuaScriptReplicationComponent::SERVER_LuaRpc_Validate(UObject* target, con
 		AActor* owner = this->GetOwner();
 		if(owner != target && target->GetTypedOuter<AActor>() != owner)
 		{
-			LUA_LOG_ERROR("LuaRPC: Target '%s' for Lua Server RPC function '%s' is not in outer '%s'", *GetNameSafe(target), *funcName, *GetNameSafe(this->GetOwner()))
+			LUA_LOG_ERROR(this->GetOwner(), "LuaRPC: Target '%s' for Lua Server RPC function '%s' is not in outer '%s'", *GetNameSafe(target), *funcName, *GetNameSafe(this->GetOwner()))
 			if(bIgnoreErrors)
 			{
 				return true;
@@ -522,7 +522,7 @@ bool ULuaScriptReplicationComponent::SERVER_LuaRpc_Validate(UObject* target, con
 	FLuaUObjectItem& handle = UnrealLua::UObjectRegistry::GetUObjectItem(target);
 	if(!handle.GetLuaScriptFunction(funcName).valid())
 	{
-		LUA_LOG_ERROR("LuaRPC: SERVER_LuaRpc received non-existing Lua function name '%s' for target object '%s'", *funcName, *GetNameSafe(target))
+		LUA_LOG_ERROR(this->GetOwner(), "LuaRPC: SERVER_LuaRpc received non-existing Lua function name '%s' for target object '%s'", *funcName, *GetNameSafe(target))
 		if(bIgnoreErrors)
 		{
 			return true;
@@ -621,13 +621,13 @@ void ULuaScriptReplicationComponent::PerformRpcCallOnTarget(FLuaNetHandle target
 	const FWeakRegisteredLuaNetObjectInfo* found = this->FindReplicatedObjectInfo(targetID);
 	if(!found)
 	{
-		LUA_LOG_ERROR("Coiuld not find any target object with netID %d", targetID.HandleValue)
+		LUA_LOG_ERROR(this->GetOwner(), "Coiuld not find any target object with netID %d", targetID.HandleValue)
 		return;
 	}
 	UObject* target = found->RegisteredObject.Get();
 	if(!target)
 	{
-		LUA_LOG_ERROR("Target object with netID %d is invalid", targetID.HandleValue)
+		LUA_LOG_ERROR(this->GetOwner(), "Target object with netID %d is invalid", targetID.HandleValue)
 		return;
 	}
 	this->PerformRpcCallOnTarget(target, funcName, args);
@@ -640,7 +640,7 @@ void ULuaScriptReplicationComponent::PerformRpcCallOnTarget(UObject* target, con
 	
 	if(!IsValid(target) || funcName.IsEmpty())
 	{
-		LUA_LOG_ERROR("Can't perform RPC script call %s on object %s : Invalid target or funcname is empty", *funcName, *GetNameSafe(target))
+		LUA_LOG_ERROR(this->GetOwner(), "Can't perform RPC script call %s on object %s : Invalid target or funcname is empty", *funcName, *GetNameSafe(target))
 		return;
 	}
 	FLuaUObjectItem& item = UnrealLua::UObjectRegistry::GetUObjectItem(target);
@@ -656,7 +656,7 @@ void ULuaScriptReplicationComponent::PerformRpcCallOnTarget(UObject* target, con
 	
 	if(!func.valid())
 	{
-		LUA_LOG_ERROR("Can't perform RPC script call %s on object %s : no Lua function found" , *funcName, *GetNameSafe(target))
+		LUA_LOG_ERROR(this->GetOwner(), "Can't perform RPC script call %s on object %s : no Lua function found" , *funcName, *GetNameSafe(target))
 		return;
 	}
 	UnrealLua::LuaScriptCall::CallLuaFunctionSafe(func, target, sol::as_args(args));

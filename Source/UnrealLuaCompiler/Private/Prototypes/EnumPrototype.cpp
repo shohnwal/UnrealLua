@@ -28,7 +28,7 @@ void UnrealLua::Compiler::FUnrealLuaCompilerUEnumPrototype::Run(UUnrealLuaCompil
 	
 	if (this->GetIsError())
 	{
-		LUA_LOG_ERROR("ScriptStruct prototype has errors, returning")
+		LUA_LOG_ERROR(nullptr, "ScriptStruct prototype has errors, returning")
 		UUnrealLuaCompiler::SetError();
 	}
 	
@@ -65,7 +65,7 @@ void UnrealLua::Compiler::FUnrealLuaCompilerUEnumPrototype::__call(const sol::va
 	
 	if (this->GetIsError())
 	{
-		LUA_LOG_ERROR("UEnum prototype has errors, returning")
+		LUA_LOG_ERROR(nullptr, "UEnum prototype has errors, returning")
 		return;
 	}
 
@@ -264,7 +264,7 @@ void UnrealLua::Compiler::FUnrealLuaCompilerUEnumPrototype::HandleEnumNameStep(s
 	//LUA_LOG("UEnum prototype name step")
 	if (this->GetIsError())
 	{
-		LUA_LOG_ERROR("UEnum prototype has errors, returning")
+		LUA_LOG_ERROR(nullptr, "UEnum prototype has errors, returning")
 		return;
 	}
 	

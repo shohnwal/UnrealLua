@@ -48,18 +48,18 @@ FLuaFunctionHandle FScopedLuaContext::CreateNewFunctionFromString(const FString&
     {
     	sol::error err = result;
     	sol::string_view errStrv = err.what();
-    	LUA_LOG_ERROR("Can't create lua function : %hs", errStrv.data())
+    	LUA_LOG_ERROR(this->GetLuaThisState(), "Can't create lua function : %hs", errStrv.data())
     	return {};
     }
 	if (result.return_count() < 1)
 	{
-		LUA_LOG_ERROR("Can't create lua function from string %s :\nScript did not return anything",*funcStr)
+		LUA_LOG_ERROR(this->GetLuaThisState(), "Can't create lua function from string %s :\nScript did not return anything",*funcStr)
 		return {};		
 	}
 	sol::object obj = result.get<sol::object>();
 	if (obj.get_type() != sol::type::function)
 	{
-		LUA_LOG_ERROR("Can't create lua function from string %s :\nScript did not return a Lua function",*funcStr)
+		LUA_LOG_ERROR(this->GetLuaThisState(), "Can't create lua function from string %s :\nScript did not return a Lua function",*funcStr)
 		return {};
 	}
     sol::function func = obj.as<sol::function>();
@@ -82,7 +82,7 @@ FLuaCoroutineHandle FScopedLuaContext::CreateNewCoroutineFromString(const FStrin
 {
 	if (!this->IsLuaLoaded())
 	{
-		LUA_LOG_ERROR("Can't create coroutine from string %s :\nLua is not loaded",*funcString)
+		LUA_LOG_ERROR(this->GetLuaThisState(), "Can't create coroutine from string %s :\nLua is not loaded",*funcString)
 		return {};
 	}
 	
@@ -93,7 +93,7 @@ FLuaCoroutineHandle FScopedLuaContext::CreateNewCoroutineFromString(const FStrin
 	}
 	if (!funcStr.StartsWith("return function(") || !funcStr.EndsWith("end"))
 	{
-		LUA_LOG_ERROR("coroutine template does either not begin with 'return function(' or not end with 'end' : \n%s", *funcStr);
+		LUA_LOG_ERROR(this->GetLuaThisState(), "coroutine template does either not begin with 'return function(' or not end with 'end' : \n%s", *funcStr);
 		return {};
 	}
 	auto casted = StringCast<char>(*funcStr);
@@ -106,18 +106,18 @@ FLuaCoroutineHandle FScopedLuaContext::CreateNewCoroutineFromString(const FStrin
 	{
 		sol::error err = result;
 		sol::string_view errStrv = err.what();
-		LUA_LOG_ERROR("Can't create coroutine from string %s :\n%hs",*funcStr, errStrv.data())
+		LUA_LOG_ERROR(this->GetLuaThisState(), "Can't create coroutine from string %s :\n%hs",*funcStr, errStrv.data())
 		return {};
 	}
 	if (result.return_count() < 1)
 	{
-		LUA_LOG_ERROR("Can't create coroutine from string %s :\nScript did not return anything",*funcStr)
+		LUA_LOG_ERROR(this->GetLuaThisState(), "Can't create coroutine from string %s :\nScript did not return anything",*funcStr)
 		return {};		
 	}
 	sol::object obj = result.get<sol::object>();
 	if (obj.get_type() != sol::type::function)
 	{
-		LUA_LOG_ERROR("Can't create coroutine from string %s :\nScript did not return a Lua function",*funcStr)
+		LUA_LOG_ERROR(this->GetLuaThisState(), "Can't create coroutine from string %s :\nScript did not return a Lua function",*funcStr)
 		return {};
 	}
 	sol::function func = result.get<sol::function>();

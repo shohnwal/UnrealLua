@@ -695,12 +695,12 @@ void SLuaScriptBoxSubEditorNewDefaultScript::NotifyCommit()
 			}
 			else
 			{
-				LUA_LOG_ERROR("File %s not in default script directory!", *fileDescr.Pin()->GetFullPath());
+				LUA_LOG_ERROR(nullptr, "File %s not in default script directory!", *fileDescr.Pin()->GetFullPath());
 			}
 		}
 		else
 		{
-			LUA_LOG_ERROR("Failed to save file %s!", *fileDescr.Pin()->GetFullPath());
+			LUA_LOG_ERROR(nullptr, "Failed to save file %s!", *fileDescr.Pin()->GetFullPath());
 		}
 	}
 	else
@@ -718,7 +718,7 @@ void SLuaScriptBoxSubEditorNewDefaultScript::NotifyCommit()
 			}
 			else
 			{
-				LUA_LOG_ERROR("File %s not in default script directory!", *fileDescr.Pin()->GetFullPath());
+				LUA_LOG_ERROR(nullptr, "File %s not in default script directory!", *fileDescr.Pin()->GetFullPath());
 			}
 		}
 		else

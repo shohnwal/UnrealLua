@@ -269,6 +269,8 @@ void SLuaScriptBoxSubEditorImportPrompt::RebuildObjectList()
 	else if (this->ImportFilter == ELuaImportFilter::UClass)
 	{
 		Filter.ClassPaths.Add(UObject::StaticClass()->GetClassPathName());
+		Filter.RecursiveClassPathsExclusionSet.Add(UScriptStruct::StaticClass()->GetClassPathName());
+		Filter.RecursiveClassPathsExclusionSet.Add(UEnum::StaticClass()->GetClassPathName());
 	}
 	else
 	{

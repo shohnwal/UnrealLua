@@ -86,17 +86,17 @@ namespace UnrealLua
 
 	namespace StaticPackages
 	{
-		extern UScriptStruct* VectorStruct;
-		extern UScriptStruct* Vector2DStruct;
-		extern UScriptStruct* RotatorStruct;
-		extern UScriptStruct* TransformStruct;
-		extern UScriptStruct* InstancedStruct;
-		extern UScriptStruct* SharedStruct;
-		extern UScriptStruct* LuaValue;
-		extern UScriptStruct* LuaTable;
-		extern UScriptStruct* LuaFunction;
-		extern UScriptStruct* LuaCoroutine;
-		extern UScriptStruct* LuaDelegate;
+		UNREALLUA_API extern UScriptStruct* VectorStruct;
+		UNREALLUA_API extern UScriptStruct* Vector2DStruct;
+		UNREALLUA_API extern UScriptStruct* RotatorStruct;
+		UNREALLUA_API extern UScriptStruct* TransformStruct;
+		UNREALLUA_API extern UScriptStruct* InstancedStruct;
+		UNREALLUA_API extern UScriptStruct* SharedStruct;
+		UNREALLUA_API extern UScriptStruct* LuaValue;
+		UNREALLUA_API extern UScriptStruct* LuaTable;
+		UNREALLUA_API extern UScriptStruct* LuaFunction;
+		UNREALLUA_API extern UScriptStruct* LuaCoroutine;
+		UNREALLUA_API extern UScriptStruct* LuaDelegate;
 	}
 	
 	namespace NativeFunctions

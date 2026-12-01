@@ -18,7 +18,6 @@ extern "C" {
 #include <bit>
 #include "BlueprintSupport/UnrealLuaUtility.h"
 #include "BlueprintSupport/UnrealLuaGameplayStatics.h"
-#include "LuaCallHelpers/LuaCallContext.h"
 #include "LuaCallHelpers/LuaScriptOverrideCalls.h"
 #include "UObjectRegistry/LuaUObjectItem.h"
 #include "SubSystem/UnrealLuaGameWorldSubsystem.h"
@@ -33,6 +32,11 @@ extern "C" {
 
 static const FDelegateHandle fLuaLightUserdataLuaTypeHandle = FLuaCoreDelegates::OnRegisterLuaUsertypes.AddStatic(&ILuaLightUserdata::RegisterUsertype);
 
+namespace UnrealLua::LightUserdata
+{
+	FOnLightUserdataIndex OnIndex = {};
+	FOnLightUserdataNewIndex OnNewIndex = {};	
+}
 
 static_assert(alignof(FUnrealLuaLightUserdataWrapper) == 8);
 static_assert(sizeof(FUnrealLuaLightUserdataWrapper) == 8);
@@ -204,7 +208,7 @@ sol::object UnrealLua::LightUserdata::GetUEnumAsTaggedLightUserdata(TObjectPtr<:
 	return sol::make_object(L, sol::light(taggedLightUserdataPseudoPtr));	
 }
 
-sol::object UnrealLua::LightUserdata::GetUEnumValueAsTaggedLightUserdata(FLuaUEnumEntry* enumEntry, lua_State* L)
+sol::object UnrealLua::LightUserdata::GetUEnumValueAsTaggedLightUserdata(const FLuaUEnumEntry* enumEntry, lua_State* L)
 {
 	if (!enumEntry || !enumEntry->IsValid())
 	{
@@ -215,7 +219,7 @@ sol::object UnrealLua::LightUserdata::GetUEnumValueAsTaggedLightUserdata(FLuaUEn
 	return sol::make_object(L, sol::light(taggedLightUserdataPseudoPtr));
 }
 
-int UnrealLua::LightUserdata::PushUEnumValueAsTaggedLightUserdata(FLuaUEnumEntry* enumEntry, lua_State* L)
+int UnrealLua::LightUserdata::PushUEnumValueAsTaggedLightUserdata(const FLuaUEnumEntry* enumEntry, lua_State* L)
 {
 	if (!enumEntry || !enumEntry->IsValid())
 	{
@@ -229,13 +233,16 @@ int UnrealLua::LightUserdata::PushUEnumValueAsTaggedLightUserdata(FLuaUEnumEntry
 void ILuaLightUserdata::RegisterUsertype(sol::state_view& lua)
 {
 	{
-		LUA_LOG("Setting up lightuserdata metamethods")
-		//Set up lightuserdata call metamethod for FFunctionDescr*
+		//Set up lightuserdata metamethods
+		
+		//Lightuserdata metamethods are not bound to any instance, but to the type itself
+		//This means after setting up the metatable, ALL lightuserdata will use the same metatable
+		
 		int32* ptr = nullptr;
 
-		lua["ptr"] = sol::light(ptr);
-		verify(lua["ptr"].get_type() == sol::type::lightuserdata);
-		verify(lua["ptr"].get_type() != sol::type::userdata);
+		lua["__ptr_lightuserdata__"] = sol::light(ptr);
+		verify(lua["__ptr_lightuserdata__"].get_type() == sol::type::lightuserdata);
+		verify(lua["__ptr_lightuserdata__"].get_type() != sol::type::userdata);
 	
 		sol::table lightUserDataMeta = lua.create_table();
 		lightUserDataMeta[to_string(sol::meta_function::call)] = UnrealLua::LightUserdata::Call;
@@ -244,18 +251,22 @@ void ILuaLightUserdata::RegisterUsertype(sol::state_view& lua)
 		lightUserDataMeta[to_string(sol::meta_function::to_string)] = sol::c_call<decltype(&UnrealLua::LightUserdata::ToString), &UnrealLua::LightUserdata::ToString>;
 		lightUserDataMeta[to_string(sol::meta_function::length)] = sol::c_call<decltype(&UnrealLua::LightUserdata::Length), &UnrealLua::LightUserdata::Length>;
 	
-		lua["ptrMeta"] = lightUserDataMeta;
-		lua.safe_script("debug.setmetatable(ptr, ptrMeta)");
+		lua["__ptr_lightuserdata__MetaTable__"] = lightUserDataMeta;
+		lua.safe_script("debug.setmetatable(__ptr_lightuserdata__, __ptr_lightuserdata__MetaTable__)");
 	
-		lua["ptr"] = sol::nil;
-		lua["ptrMeta"] = sol::nil;
+		lua["__ptr_lightuserdata__"] = sol::nil;
+		lua["__ptr_lightuserdata__MetaTable__"] = sol::nil;
 	}
 	{
-		LUA_LOG("Setting up lua function metamethods")
-		
-		lua.safe_script("__meta_func__ = function() end");
+		//Set up metadata for functions
+		//Unused for now, but still kept just in case we need it in the future
+		lua.safe_script("__func__type__ = function() end");
 		sol::table funcMeta = lua.create_table();
-		lua.safe_script("debug.setmetatable(__meta_func__, funcMeta)");
+		
+		lua["__func__MetaTable__"] = funcMeta;
+		lua.safe_script("debug.setmetatable(__func__type__, __func__MetaTable__)");
+		lua["__func__type__"] = sol::nil;
+		lua["__func__MetaTable__"] = sol::nil;
 	}
 }
 
@@ -537,16 +548,6 @@ FFunctionDescr* FUnrealLuaLightUserdataWrapper::GetFunctionDescr() const
 	return descr;
 }
 
-FLuaCallContext* FUnrealLuaLightUserdataWrapper::GetUObjectCallContext() const
-{
-	FLuaCallContext* context = nullptr;
-	if (this->IsUObjectCallContext())
-	{
-		context = static_cast<FLuaCallContext*>(this->GetUntaggedPtr());
-	}
-	return context;
-}
-
 UObject* FUnrealLuaLightUserdataWrapper::GetUObject() const
 {
 	UObject* obj = nullptr;
@@ -554,11 +555,6 @@ UObject* FUnrealLuaLightUserdataWrapper::GetUObject() const
 	{
 		FLuaUObjectItemHandle* handle = this->GetUObjectItemHandle();
 		obj = handle->GetUObject();
-	}
-	else if (this->IsUObjectCallContext())
-	{
-		FLuaCallContext* context = this->GetUObjectCallContext();
-		obj = context->GetUObject();
 	}
 	return obj;
 }
@@ -770,9 +766,17 @@ int FUnrealLuaLightUserdataWrapper::Index(lua_State* L) const
 	{
 		return 0;
 	}
-	else if (ILuaLightUserdata* ptr = UnrealLua::LightUserdata::GetLuaLightUserDataFromLuaObj(ud))
+	else if (this->IsCustom())
 	{
-		return ptr->__index(key);
+		ILuaLightUserdata* ptr = UnrealLua::LightUserdata::GetLuaLightUserDataFromLuaObj(ud);
+		if (ptr)
+		{
+			return ptr->__index(key);
+		}
+	}
+	else if (UnrealLua::LightUserdata::OnIndex.IsBound())
+	{
+		return UnrealLua::LightUserdata::OnIndex.Execute(ud, key);	
 	}
 	return 0;
 }
@@ -797,9 +801,17 @@ int FUnrealLuaLightUserdataWrapper::NewIndex(lua_State* lua) const
 	{
 		return 0;
 	}
-	else if (ILuaLightUserdata* ptr = UnrealLua::LightUserdata::GetLuaLightUserDataFromLuaObj(ud))
+	else if (this->IsCustom())
 	{
-		ptr->__newindex(key, value);
+		ILuaLightUserdata* ptr = this->GetCustom();
+		if (ptr)
+		{
+			return ptr->__newindex(key, value);
+		}
+	}
+	else if (UnrealLua::LightUserdata::OnNewIndex.IsBound())
+	{
+		return UnrealLua::LightUserdata::OnNewIndex.Execute(ud, key, value);	
 	}
 	return 0;
 }

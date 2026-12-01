@@ -12,7 +12,7 @@ namespace UnrealLua::LuaScriptCall
 	{
 		if (!self.valid())
 		{
-			LUA_LOG_ERROR("Unable to get UObject as script owner. Please use \":\" instead of \".\" when calling a function or manually pass 'self' as a parameter when using \".\"")
+			LUA_LOG_ERROR(self.lua_state(), "Unable to get UObject as script owner. Please use \":\" instead of \".\" when calling a function or manually pass 'self' as a parameter when using \".\"")
 			return nullptr;
 		}
 		UObject* obj = nullptr;

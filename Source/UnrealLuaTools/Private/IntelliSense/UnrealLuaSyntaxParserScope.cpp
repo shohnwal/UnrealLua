@@ -5,9 +5,10 @@
 
 #include "Utility/LuaLogMacros.h"
 #include "UnrealLua.h"
+#include "SubSystem/UnrealLuaEngineSubsystem.h"
 
 FUnrealLuaSyntaxVariable::FUnrealLuaSyntaxVariable(const FString& VariableName, const FString& TypeName, int32 DeclaredLineNumber, const TWeakPtr<FUnrealLuaSyntaxParserScope>& DeclaredScope,const TWeakPtr<FUnrealLuaSyntaxVariable>& ParentVariable, bool isLocalVariable)
-: VariableName(VariableName), TypeName(TypeName), DeclaredLineNumber(DeclaredLineNumber), DeclaredScope(DeclaredScope), ParentVariable(ParentVariable), bIsLocalVariable(isLocalVariable)
+: VariableName(VariableName), TypeName(TypeName), DeclaredLineNumber(DeclaredLineNumber), DeclaredScope(DeclaredScope), ParentVariable(ParentVariable), LuaValue(), bIsLocalVariable(isLocalVariable)
 {
 }
 
@@ -133,9 +134,29 @@ bool FUnrealLuaSyntaxVariable::ResolveType(const sol::state_view& lua)
 		}
 
 	}
+	//TSoftObjectPtr<UField>* found = UUnrealLuaEngineSubsystem::Get()->GetLuaImportRegistry().ImportsCache.Find(this->TypeName);
+	//if (found && found->IsValid())
+	//{
+	//	UField* field = found->LoadSynchronous();
+	//	if (field->IsA(UScriptStruct::StaticClass()))
+	//	{
+	//		this->LuaValue.Emplace<FLuaUStruct>(Cast<UScriptStruct>(field));
+	//		return true;
+	//	}
+	//	else if (field->IsA(UEnum::StaticClass()))
+	//	{
+	//		//this->LuaValue.Emplace<FLuaUClass>(Cast<UClass>(field));
+	//		return true;
+	//	}
+	//	else if (field->IsA(UObject::StaticClass()))
+	//	{
+	//		this->LuaValue.Emplace<FLuaUClass>(Cast<UClass>(field));
+	//		return true;
+	//	}
+	//}
 	sol::object import = lua["UE"][this->TypeName];
 	this->LuaValue = import;
-	return true;
+	return false;
 }
 
 const FString& FUnrealLuaSyntaxVariable::GetType() const
@@ -148,8 +169,8 @@ bool FUnrealLuaSyntaxVariable::IsResolved() const
 	return this->LuaValue.IsInitialized();
 }
 
-FUnrealLuaSyntaxParserScope::FUnrealLuaSyntaxParserScope(TSharedPtr<FUnrealLuaSyntaxParserScope> parentScope,const FString& keyword, int32 currentLine)
-: ScopeLineBegin(currentLine), ScopeStartKeyword(keyword), ParentScope(parentScope) 
+FUnrealLuaSyntaxParserScope::FUnrealLuaSyntaxParserScope(TSharedPtr<FUnrealLuaSyntaxParserScope> parentScope,const FString& keyword, int32 currentLine, bool isFunction, const FString& functionName)
+: ScopeIsFunction(isFunction), ScopeLineBegin(currentLine), ScopeStartKeyword(keyword), FunctionName(functionName), ParentScope(parentScope)
 {
 	if (parentScope)
 	{
@@ -219,4 +240,15 @@ void FUnrealLuaSyntaxParserScope::SetLeavingScope(const FString& keyword, int32 
 void FUnrealLuaSyntaxParserScope::AddChildScope(const TSharedPtr<FUnrealLuaSyntaxParserScope>& child)
 {
 	this->ChildScopes.AddUnique(child);
+}
+
+bool FUnrealLuaSyntaxParserScope::IsFunctionScope() const
+{
+	return this->ScopeIsFunction;
+}
+
+void FUnrealLuaSyntaxParserScope::SetScopeFunctionName(const FString& funcName)
+{
+	verify(this->FunctionName.IsEmpty())
+	this->FunctionName = funcName;
 }

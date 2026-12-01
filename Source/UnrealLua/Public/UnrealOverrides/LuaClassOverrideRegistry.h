@@ -113,6 +113,9 @@ private:
 	FLuaOverrideClassInfo* FindOverrideInfoForClass(UClass* uclass);
 	void OverrideClass(UClass* clazz);
 	bool IsChildOfAnyOverridableClass(UClass* uclass);
+	
+	//Called on Engine startup complete, caches native UClass descriptors
+	//void PrepareNativeOverrideClassPaths();
 	void PrepareOverrideClassPaths();
 	void InitialOverridesAndBuildMappings();
 	void OverrideUFunction(UFunction* originalFunc, UClass* Class, ELuaScriptableObjectClass objectClass, UUnrealLuaOverrideFunctionHostClass* overrideClass);

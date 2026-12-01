@@ -211,7 +211,7 @@ sol::protected_function_result FScopedLuaContext::RunScript(const std::string& m
 			else
 			{
 				sol::error err = results.get<sol::error>();
-				LUA_LOG_ERROR("Error while executing script file %hs : %hs", fullPath.data(), err.what())
+				LUA_LOG_ERROR(this->GetLuaThisState(), "Error while executing script file %hs : %hs", fullPath.data(), err.what())
 				results = sol::protected_function_result{this->LuaState.lua_state(),  -1, 0, 1, sol::call_status::runtime};
 			}
 		}
@@ -222,7 +222,7 @@ sol::protected_function_result FScopedLuaContext::RunScript(const std::string& m
 			case sol::load_status::syntax:
 				{
 					sol::error err = file.get<sol::error>();
-					LUA_LOG_ERROR("LUA_ERRSYNTAX %hs : %hs", fullPath.data(), err.what())						
+					LUA_LOG_ERROR(this->LuaState.lua_state(), "LUA_ERRSYNTAX %hs : %hs", fullPath.data(), err.what())						
 				}
 				break;
 			case sol::load_status::file:
@@ -274,7 +274,7 @@ sol::protected_function_result FScopedLuaContext::RunSingleScriptFile(const std:
 		else
 		{
 			sol::error err = results.get<sol::error>();
-			LUA_LOG_ERROR("Error while executing script file %hs : %hs", fullPath.data(), err.what())
+			LUA_LOG_ERROR(this->LuaState.lua_state(), "Error while executing script file %hs : %hs", fullPath.data(), err.what())
 		}
 	}
 	else
@@ -284,7 +284,7 @@ sol::protected_function_result FScopedLuaContext::RunSingleScriptFile(const std:
 		case sol::load_status::syntax:
 			{
 				sol::error err = file.get<sol::error>();
-				LUA_LOG_ERROR("LUA_ERRSYNTAX %hs : %hs", fullPath.data(), err.what())
+				LUA_LOG_ERROR(this->LuaState.lua_state(), "LUA_ERRSYNTAX %hs : %hs", fullPath.data(), err.what())
 				sol::stack::push<std::string>(this->LuaState.lua_state(), err.what());
 				results = sol::protected_function_result{this->LuaState.lua_state(), -1, 0, 1, sol::call_status::syntax};
 			}
@@ -321,7 +321,7 @@ sol::protected_function_result FScopedLuaContext::RunString(const std::string_vi
 	if (!results.valid())
 	{
 		sol::error err = results.get<sol::error>();
-		LUA_LOG_ERROR("Error while executing script string : %hs", err.what())
+		LUA_LOG_ERROR(this->LuaState.lua_state(), "Error while executing script string : %hs", err.what())
 	}
 	*/
 	sol::load_result loadResult = this->LuaState.load(stringToRun, sol::detail::default_chunk_name(), sol::load_mode::text);
@@ -338,7 +338,7 @@ sol::protected_function_result FScopedLuaContext::RunString(const std::string_vi
 		else
 		{
 			sol::error err = results.get<sol::error>();
-			LUA_LOG_ERROR("Error while executing script string : %hs", err.what())
+			LUA_LOG_ERROR(this->LuaState.lua_state(), "Error while executing script string : %hs", err.what())
 		}
 	}
 	else
@@ -348,7 +348,7 @@ sol::protected_function_result FScopedLuaContext::RunString(const std::string_vi
 		case sol::load_status::syntax:
 			{
 				sol::error err = loadResult.get<sol::error>();
-				LUA_LOG_ERROR("LUA_ERRSYNTAX while running code : %hs", err.what())
+				LUA_LOG_ERROR(this->LuaState.lua_state(), "LUA_ERRSYNTAX while running code : %hs", err.what())
 				sol::stack::push<std::string>(this->LuaState.lua_state(), err.what());
 				results = sol::protected_function_result{this->LuaState.lua_state(), -1, 0, 1, sol::call_status::syntax};
 			}
@@ -507,9 +507,9 @@ FLoadLuaScriptResult FScopedLuaContext::LoadLuaScriptFromDisk(const std::string_
     			{
     			case sol::load_status::syntax:
     				{
-    					LUA_LOG_ERROR("Error while loading lua script file : Loaded file %s had syntax issues:", *fileNameStr)
+    					LUA_LOG_ERROR(this->LuaState.lua_state(), "Error while loading lua script file : Loaded file %s had syntax issues:", *fileNameStr)
     					sol::error err = file.get<sol::error>();
-    					LUA_LOG_ERROR("LUA_ERRSYNTAX : %s", UTF8_TO_TCHAR(err.what()))
+    					LUA_LOG_ERROR(this->LuaState.lua_state(), "LUA_ERRSYNTAX : %s", UTF8_TO_TCHAR(err.what()))
     					errMsg = FString::Printf(TEXT("LUA_ERRSYNTAX, Main file %s : %hs"), *fullPathStr, err.what());
     					result.ErrorMessages.Emplace(errMsg);
     				}
@@ -596,7 +596,7 @@ FLoadLuaScriptResult FScopedLuaContext::LoadLuaScriptFromDisk(const std::string_
 					case sol::load_status::syntax:
 						{
 							sol::error err = file.get<sol::error>();
-							LUA_LOG_ERROR("LUA_ERRSYNTAX : %s", UTF8_TO_TCHAR(err.what()))
+							LUA_LOG_ERROR(this->LuaState.lua_state(), "LUA_ERRSYNTAX : %s", UTF8_TO_TCHAR(err.what()))
 							result.ErrorMessages.Emplace(FString::Printf(TEXT("LUA_ERRSYNTAX, Mod file %s : %hs"), *fullPathStr, err.what()));
 							modErrors++;
 						}
@@ -620,7 +620,7 @@ FLoadLuaScriptResult FScopedLuaContext::LoadLuaScriptFromDisk(const std::string_
 		
 		if(!script.valid())
 		{
-			LUA_LOG_ERROR("Error while modding loaded lua script file : script %s got invalidated!", *fileNameStr)
+			LUA_LOG_ERROR(this->LuaState.lua_state(), "Error while modding loaded lua script file : script %s got invalidated!", *fileNameStr)
 		}
 	}
 	FLuaScriptImportStackItem* popped = this->ImportStack.ImportStacks.Pop();
@@ -630,7 +630,7 @@ FLoadLuaScriptResult FScopedLuaContext::LoadLuaScriptFromDisk(const std::string_
 	
 	if(!script.valid())
 	{
-		LUA_LOG_ERROR("Unable to load lua script file : script %s not valid!", *fileNameStr)
+		LUA_LOG_ERROR(this->LuaState.lua_state(), "Unable to load lua script file : script %s not valid!", *fileNameStr)
 		return result;
 	}
 
@@ -708,7 +708,7 @@ sol::table FScopedLuaContext::ModTable(const std::string& opath, sol::table scri
 				case sol::load_status::syntax:
 					{
 						sol::error err = file.get<sol::error>();
-						LUA_LOG_ERROR("LUA_ERRSYNTAX : %s", UTF8_TO_TCHAR(err.what()))
+						LUA_LOG_ERROR(this->LuaState.lua_state(), "LUA_ERRSYNTAX : %s", UTF8_TO_TCHAR(err.what()))
 						result.ErrorMessages.Emplace(FString::Printf(TEXT("LUA_ERRSYNTAX, Mod file %s : %hs"), *fullPathStr, err.what()));
 						modErrors++;
 					}
@@ -732,7 +732,7 @@ sol::table FScopedLuaContext::ModTable(const std::string& opath, sol::table scri
 	
 	if(!script.valid())
 	{
-		LUA_LOG_ERROR("Error while modding loaded lua script file : script %s got invalidated!", *fileNameStr)
+		LUA_LOG_ERROR(this->LuaState.lua_state(), "Error while modding loaded lua script file : script %s got invalidated!", *fileNameStr)
 		return {};	
 	}
 	return result.FinalResult;
@@ -800,9 +800,9 @@ FLoadLuaScriptResult FScopedLuaContext::FullPathLoadLuaScriptFromDisk(const std:
 			{
 			case sol::load_status::syntax:
 				{
-					LUA_LOG_ERROR("Error while loading lua script file : Loaded file %s had syntax issues:", *fileNameStr)
+					LUA_LOG_ERROR(this->LuaState.lua_state(), "Error while loading lua script file : Loaded file %s had syntax issues:", *fileNameStr)
 					sol::error err = file.get<sol::error>();
-					LUA_LOG_ERROR("LUA_ERRSYNTAX : %s", UTF8_TO_TCHAR(err.what()))
+					LUA_LOG_ERROR(this->LuaState.lua_state(), "LUA_ERRSYNTAX : %s", UTF8_TO_TCHAR(err.what()))
 					result.ErrorMessages.Emplace(FString::Printf(TEXT("LUA_ERRSYNTAX, Main file %s : %hs"), *originalFileRequestPath, err.what()));
 				}
 				break;
@@ -820,7 +820,7 @@ FLoadLuaScriptResult FScopedLuaContext::FullPathLoadLuaScriptFromDisk(const std:
 	}
 	if(!script.valid())
 	{
-		LUA_LOG_ERROR("Unable to load lua script file : script %s not valid!", *fileNameStr)
+		LUA_LOG_ERROR(this->LuaState.lua_state(), "Unable to load lua script file : script %s not valid!", *fileNameStr)
 		//result.LoadedChunks.Empty();
 		
 		return result;

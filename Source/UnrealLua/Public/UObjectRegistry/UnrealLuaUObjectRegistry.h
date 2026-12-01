@@ -112,9 +112,6 @@ public:
 	TArray<TObjectPtr<UObject>> StillLoadingUObjects = {};
 	
 	FActorMulticastDelegate OnActorDestroyed = {};
-
-	UFUNCTION(CallInEditor)
-	void RefreshOverrideRegistry();
 	
 	FUObjectExistenceEventDelegate OnNewObjectEventDelegate = {};
 	FUObjectExistenceEventDelegate OnRemovedObjectEventDelegate = {};

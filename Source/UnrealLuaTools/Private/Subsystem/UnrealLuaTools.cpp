@@ -12,6 +12,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "Interface/LuaScriptable.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/FileHelper.h"
 #include "Misc/MessageDialog.h"
@@ -23,6 +24,7 @@
 #include "ToolWidgets/SLuaNewDefaultScriptEditorWindow.h"
 #include "Tools/LuaScriptEditor/SLuaScriptEditor.h"
 #include "Tools/ObjectInspector/SLuaScriptValueEditor.h"
+#include "Utility/LuaLogContext.h"
 #include "Utility/WindowUIUtility.h"
 #include "Widgets/Notifications/SNotificationList.h"
 
@@ -44,7 +46,7 @@ void UUnrealLuaTools::Initialize(FSubsystemCollectionBase& Collection)
 	Collection.InitializeDependency<UUnrealLuaEngineSubsystem>();
 	UnrealLua::GUnreaLLuaToolsEngineSubsystem = this;
 	FCoreDelegates::OnAllModuleLoadingPhasesComplete.AddUObject(this, &UUnrealLuaTools::NotifyAllModulesLoaded);
-	
+	UUnrealLuaEngineSubsystem::Get()->GetOnLuaLogMessageDelegate().AddUObject(this, &UUnrealLuaTools::NotifyLuaLogMessage);
 }
 
 void UUnrealLuaTools::Deinitialize()
@@ -130,7 +132,6 @@ void UUnrealLuaTools::ShowLuaScriptEditorCreateDefaultScript(UClass* uclass)
 	{
 		FString popupMessage = "UClass not valid";
 		FMessageDialog::Open(EAppMsgCategory::Error, EAppMsgType::Ok, FText::FromString(popupMessage));
-		LUA_LOG_ERROR("%s", *popupMessage)
 	}
 }
 #endif
@@ -138,4 +139,32 @@ void UUnrealLuaTools::ShowLuaScriptEditorCreateDefaultScript(UClass* uclass)
 void UUnrealLuaTools::ShowModalWindow(TSharedRef<SWindow> window)
 {
 	UnrealLuaTools::ShowWindowUtility::MakeModalWindow(window);
+}
+
+void UUnrealLuaTools::NotifyLuaLogMessage(FLuaLogContext logContext)
+{
+	switch (logContext.LogType)
+	{
+	case ELuaLogContextType::Error:
+		{
+			UE_LOG(LuaLog, Error, TEXT("Lua Error: %s (World: %s, LuaContext: %s)"), *logContext.Message, *GetNameSafe(logContext.World), *GetNameSafe(logContext.LuaContext.GetObject()))
+			if (UUnrealLuaConfig::ShouldPauseOnLuaError() && logContext.World)
+			{
+				UGameplayStatics::SetGamePaused(logContext.World, true);
+			}
+		}
+		break;
+	case ELuaLogContextType::Warning:
+		UE_LOG(LuaLog, Warning, TEXT("Lua Warning: %s (World: %s, LuaContext: %s)"), *logContext.Message, *GetNameSafe(logContext.World), *GetNameSafe(logContext.LuaContext.GetObject()))
+		break;
+	case ELuaLogContextType::Log:
+		UE_LOG(LuaLog, Log, TEXT("Lua Log: %s (World: %s, LuaContext: %s)"), *logContext.Message, *GetNameSafe(logContext.World), *GetNameSafe(logContext.LuaContext.GetObject()))
+		break;
+	}
+	this->OnLuaLogEvent.Broadcast(logContext);
+}
+
+FOnLuaLogMessageDelegate& UUnrealLuaTools::GetOnLuaLogEventDelegate()
+{
+	return this->OnLuaLogEvent;
 }

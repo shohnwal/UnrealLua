@@ -263,13 +263,15 @@ void FLuaClassOverrideRegistry::InitOverrideRegistry()
 	{
 		this->AsyncUpdateHandle = FCoreDelegates::OnAsyncLoadingFlushUpdate.AddRaw(this, &FLuaClassOverrideRegistry::OnAsyncLoadingFlushUpdate);
 	}
-	this->PrepareOverrideClassPaths();
-
+	//this->PrepareOverrideClassPaths();
 }
 
 void FLuaClassOverrideRegistry::ActivateOverrideRegistry()
 {
 	verify(UUnrealLuaEngineSubsystem::IsGameSessionActive())
+	
+	this->PrepareOverrideClassPaths();
+	
 	this->InitialOverridesAndBuildMappings();
 }
 
@@ -689,8 +691,6 @@ UMetaData::CopyMetadata(originalFunc, newFunc);
 		newFunc->PropertyLink = originalFunc->PropertyLink;
 	}
 
-	//newLuaFunc->Bind(); //no need, already set native func
-
 	if (Class->IsRooted() || GUObjectArray.IsDisregardForGC(Class))
 	{
 		newFunc->AddToRoot();
@@ -707,7 +707,7 @@ UMetaData::CopyMetadata(originalFunc, newFunc);
 
 bool FLuaClassOverrideRegistry::IsOverridableUFunction(const UFunction* Function)
 {
-	constexpr EFunctionFlags disallowedFuncFlags = FUNC_Net | FUNC_Exec | FUNC_EditorOnly | FUNC_NetValidate | FUNC_Final | FUNC_UbergraphFunction;// | FUNC_Native;  
+	constexpr EFunctionFlags disallowedFuncFlags = FUNC_Net | FUNC_Exec | FUNC_EditorOnly | FUNC_NetValidate | FUNC_Final | FUNC_UbergraphFunction;  
 	if(Function->HasAnyFunctionFlags(disallowedFuncFlags))
 	{
 		return false;
@@ -804,6 +804,8 @@ void FLuaClassOverrideRegistry::ShutdownOverrideRegistry()
 		GetObjectsOfClass(UUnrealLuaOverrideUFunction::StaticClass(), stillAliveFuncs, true);
 		verify(stillAliveFuncs.IsEmpty());
 	}
+	
+	this->OverrideBaseClassInfo.Empty();
 }
 
 void FLuaClassOverrideRegistry::TryOverrideObjectClass(UObject* obj)
@@ -816,13 +818,11 @@ void FLuaClassOverrideRegistry::TryOverrideObjectClass(UObject* obj)
 	//enums and scriptstructs have to build their mappings immediately
 	if(UScriptStruct* ss = Cast<UScriptStruct>(obj))
 	{
-		LUA_LOG_WARNING("UScript struct overriiding %s...................................................", *ss->GetName())
 		this->ForceBuildFieldMapping(ss);
 		return;
 	}
 	else if(UEnum* uenum = Cast<UEnum>(obj))
 	{
-		LUA_LOG_ERROR("UEnum overriiding %s...................................................", *uenum->GetName());
 		this->ForceBuildFieldMapping(uenum);
 		return;
 	}
@@ -927,15 +927,12 @@ void FLuaClassOverrideRegistry::OverrideClass(UClass* clazz)
 			}
 		}
 	}
-	////////////////////////////////////
 	
 	//Generate fallback path to default script lookup via UClass path
 
 	FString defaultAssetScriptFilePath = GetDefaultLuaScriptPathForUClass_LuaFolderRelative(clazz, false);
 	
 	usedOverrideInfo.DefaultAssetScriptFilePath = defaultAssetScriptFilePath;
-	
-	///////////////////////////////////
 	
 	ELuaScriptableObjectClass objectClass = ELuaScriptableObjectClass::UObject;
 	if(clazz->IsChildOf(AActor::StaticClass()))
@@ -966,6 +963,7 @@ void FLuaClassOverrideRegistry::OverrideClass(UClass* clazz)
 		foundFuncs.Add(func->GetFName(), func);
 	}
 
+	/*
 	for (int32 i = 0; i < clazz->ClassReps.Num(); ++i)
 	{
 		FProperty* Property = clazz->ClassReps[i].Property;
@@ -989,6 +987,8 @@ void FLuaClassOverrideRegistry::OverrideClass(UClass* clazz)
 		LUA_LOG_WARNING("Adding overridable OnRep-function that did not get detected by UFunction iterator... derp?")
 		foundFuncs.Add(Property->RepNotifyFunc, Function);
 	}
+	*/
+	
 	for(TTuple<FName, UFunction*>& pair : foundFuncs)
 	{
 		UFunction* func = pair.Value;
@@ -1021,10 +1021,12 @@ void FLuaClassOverrideRegistry::CreateUserConstructionScript(UClass* clazz)
 
 void FLuaClassOverrideRegistry::RemoveOverrides(UClass* Class)
 {
+#if WITH_EDITOR
 	if (this->OverriddenClasses.Contains(Class))
 	{
 		LUA_LOG("Removing Lua overrides for %s", *GetNameSafe(Class))
 	}
+#endif
 	TSet<UUnrealLuaOverrideUFunction*> foundFuncs{};
 	for(TFieldIterator<UFunction> it(Class, EFieldIteratorFlags::ExcludeSuper); it; ++it)
 	{
@@ -1140,7 +1142,7 @@ FString FLuaClassOverrideRegistry::GetDefaultLuaScriptPathForUClass_LuaFolderRel
 			FString packagePath = uclass->GetClassPathName().ToString();
 		
 			//Optionally replace dots of packages with dots, for a shallower folder hierarchy
-			if(UUnrealLuaConfig::UsePackagePathAsFolders())
+			if(UUnrealLuaConfig::UseBlueprintPackagePathAsFoldersForDefaultScripts())
 			{
 				//Asset   /Script/MyGame.MyActor
 				//LuaPath /DefaultScript/Script/MyGame/MyActor.lua
@@ -1179,7 +1181,7 @@ FString FLuaClassOverrideRegistry::GetDefaultLuaScriptPathForUClass_LuaFolderRel
 		FString packagePath = uclass->GetPackage()->GetPathName();
 		
 		//Optionally replace dots of packages with dots, for a shallower folder hierarchy
-		if(!UUnrealLuaConfig::UsePackagePathAsFolders())
+		if(!UUnrealLuaConfig::UseBlueprintPackagePathAsFoldersForDefaultScripts())
 		{
 			//DefaultScript/Game/Path/To/BlueprintClass.lua
 			// ->
@@ -1250,7 +1252,8 @@ bool FLuaClassOverrideRegistry::IsChildOfAnyOverridableClass(UClass* uclass)
 	return this->FindOverrideInfoForClass(uclass) != nullptr;
 }
 
-void FLuaClassOverrideRegistry::PrepareOverrideClassPaths()
+/*
+void FLuaClassOverrideRegistry::PrepareNativeOverrideClassPaths()
 {
 	this->OverrideBaseClassInfo.Empty();
 	
@@ -1261,14 +1264,31 @@ void FLuaClassOverrideRegistry::PrepareOverrideClassPaths()
 	{
 		nativeClasses.Emplace(Class->GetName(), Class);
 	}
+}
+*/
+
+void FLuaClassOverrideRegistry::PrepareOverrideClassPaths()
+{
+	this->OverrideBaseClassInfo.Empty();
 	
-	IAssetRegistry::Get()->WaitForCompletion();
+	TArray<FAssetData> assetsData{};
+	
+	IAssetRegistry* reg = IAssetRegistry::Get();
+	verify(reg != nullptr);
+	reg->WaitForCompletion();
+	
+	TMap<FString, UClass*> nativeClasses{};
+	
+	for (UClass* Class : TObjectRange<UClass>(EObjectFlags::RF_NoFlags))
+	{
+		nativeClasses.Emplace(Class->GetName(), Class);
+	}
 
 	UUnrealLuaFileSystem* fileSystem = UUnrealLuaFileSystem::Get();
 	
 	TSharedPtr<FUnrealLuaFileSystemEntry> defaultScriptFolder = fileSystem->GetDefaultScriptDirectory();
 	
-	for (const TSharedPtr<FUnrealLuaFileSystemEntry>& child : defaultScriptFolder->AccessSubDirectories())
+	for (const TSharedPtr<FUnrealLuaFileSystemEntry>& child : defaultScriptFolder->GetSubDirectoriesAndFiles())
 	{
 		if (child->IsFile())
 		{
@@ -1276,17 +1296,55 @@ void FLuaClassOverrideRegistry::PrepareOverrideClassPaths()
 			fileName.RemoveFromEnd(".lua");
 			//file in main folder should be a native
 			UClass* uclass = nativeClasses.FindRef(fileName);
+			
+			LUA_LOG("Preparing override for native class file %s", *fileName)
+			
 			if (uclass)
 			{
+				LUA_LOG("Found native class!")
 				FSoftObjectPath softAssetPathFromAssetData{uclass};
-				this->OverrideBaseClassInfo.Emplace(softAssetPathFromAssetData, FLuaOverrideClassInfo{softAssetPathFromAssetData, ""});				
+				this->OverrideBaseClassInfo.Emplace(softAssetPathFromAssetData, FLuaOverrideClassInfo{softAssetPathFromAssetData, ""});
 			}
 		}
 		else if (child->IsDirectory())
 		{
+			//Find directory containing Blueprint scripts (/Lua/Game/...)
 			if (child->GetFileSystemName() == "Game")
 			{
+				FUnrealLuaFileSystemEntry& bpScriptDirectory = *child.Get();
 				
+				TArray<TSharedPtr<FUnrealLuaFileSystemEntry>> blueprintFiles = bpScriptDirectory.GetAllFilesRecursive();
+				
+				for (TSharedPtr<FUnrealLuaFileSystemEntry>& file : blueprintFiles)
+				{
+					// full path: ../../Game/Lua/DefaultScript/Game/<path>.../<filename>.lua
+					const FString& fullPath = file->GetFullPath();
+					
+					// make the package path: /Game/<path>.../<filename>
+					FString packagePath = fullPath.RightChop(defaultScriptFolder->GetFullPath().Len());
+					packagePath.RemoveFromEnd(".lua");
+					
+					// get a clean asset name
+					FString fileName = file->GetFileSystemName();
+					fileName.RemoveFromEnd(".lua");
+					
+					//Build the UClass path
+					packagePath.Append("." + fileName + "_C");
+					
+					//In the format /Game/<path>/<to>/<file>.<file>_C
+					//this should be a compatible package name for a Blueprint class
+					FSoftClassPath ClassPath{packagePath};
+					
+					LUA_LOG("Preparing override for Blueprint file %s, packagePath is %s", *fullPath, *packagePath)
+					
+					FAssetData packageData{};
+					if (reg->TryGetAssetByObjectPath(ClassPath, packageData) == UE::AssetRegistry::EExists::Exists)
+					{
+						LUA_LOG("Found asset!")
+						FSoftObjectPath softAssetPathFromAssetData{ClassPath};
+						this->OverrideBaseClassInfo.Emplace(softAssetPathFromAssetData, FLuaOverrideClassInfo{softAssetPathFromAssetData, ""});
+					}
+				}
 			}
 		}
 	}

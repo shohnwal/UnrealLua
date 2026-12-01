@@ -224,7 +224,9 @@ public:
 	const FLuaScriptValueKey& GetKey() const
 	{
 		return this->Key;
-	};
+	}
+
+	void ClearDelegate();
 
 private:
 	void SetNetDirty();

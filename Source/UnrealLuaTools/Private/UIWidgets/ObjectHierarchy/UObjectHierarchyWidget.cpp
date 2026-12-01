@@ -10,6 +10,7 @@
 #include "Widgets/SOverlay.h"
 #include "Engine/GameInstance.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Layout/SScrollBox.h"
 
 BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
@@ -28,6 +29,14 @@ void SUObjectHierarchyWidget::Construct(const FArguments& InArgs)
 			//	.Text(FText::AsCultureInvariant("ObjectTree"))
 			//]
 			//.AutoHeight()
+			+ SVerticalBox::Slot()
+			.AutoHeight()
+			[
+				SAssignNew(FilterTextBoxWidget, SSearchBox)
+				.ToolTipText( FText::FromString("Search for subobject") )
+				.OnTextChanged( this, &SUObjectHierarchyWidget::OnFilterTextChanged )
+				//.DelayChangeNotificationsWhileTyping(true)	
+			]
 			+ SVerticalBox::Slot()
 			[
 				SNew(SBox)
@@ -59,6 +68,8 @@ void SUObjectHierarchyWidget::SetWatchedActor(AActor* actor)
 {
 	this->ObjectsList.Empty();
 	this->RootObject.Empty();
+	this->FilterTextBoxWidget->ClearSelection();
+	this->FilterTextBoxWidget->SetText(FText::GetEmpty());
 	if (IsValid(actor))
 	{
 		this->RootObject.Emplace(MakeShared<FUnrealLuaWatchedObjectHierarchyItem>(actor->GetFName(), actor, true));
@@ -86,6 +97,8 @@ void SUObjectHierarchyWidget::SetWatchedWorld(UWorld* world)
 {
 	this->ObjectsList.Empty();
 	this->RootObject.Empty();
+	this->FilterTextBoxWidget->ClearSelection();
+	this->FilterTextBoxWidget->SetText(FText::GetEmpty());
 	if (IsValid(world))
 	{
 		auto worldItem = MakeShared<FUnrealLuaWatchedObjectHierarchyItem>(world->GetFName(), world, true);
@@ -130,6 +143,8 @@ void SUObjectHierarchyWidget::SetWatchedGameInstance(UGameInstance* gameInstance
 {
 	this->ObjectsList.Empty();
 	this->RootObject.Empty();
+	this->FilterTextBoxWidget->ClearSelection();
+	this->FilterTextBoxWidget->SetText(FText::GetEmpty());
 	if (IsValid(gameInstance))
 	{
 		auto gameInstanceItem = MakeShared<FUnrealLuaWatchedObjectHierarchyItem>(gameInstance->GetFName(), gameInstance, true);
@@ -156,6 +171,11 @@ void SUObjectHierarchyWidget::SetWatchedGameInstance(UGameInstance* gameInstance
 void SUObjectHierarchyWidget::SetWatchedWidget(UUserWidget* widget)
 {
 	
+}
+
+void SUObjectHierarchyWidget::OnFilterTextChanged(const FText& searchText)
+{
+	this->ObjectsTreeView->RequestListRefresh();
 }
 
 void SUObjectHierarchyWidget::SetWatchedObject(UObject* object)
@@ -205,7 +225,22 @@ TSharedRef<ITableRow> SUObjectHierarchyWidget::NotifyGenerateRow(TSharedPtr<FUnr
 
 void SUObjectHierarchyWidget::NotifyGetChildren(TSharedPtr<FUnrealLuaWatchedObjectHierarchyItem> parentItem, TArray<TSharedPtr<FUnrealLuaWatchedObjectHierarchyItem>>& objectList)
 {
-	objectList = parentItem->Children;
+	objectList.Empty();
+	FString searchText = this->FilterTextBoxWidget->GetText().ToString();
+	if (searchText.IsEmpty())
+	{
+		objectList = parentItem->Children;
+	}
+	else
+	{
+		for (auto item : parentItem->Children)
+		{
+			if (item->ObjectName.ToString().Contains(searchText))
+			{
+				objectList.Add(item);
+			}
+		}	
+	}
 }
 
 void SUObjectHierarchyWidget::NotifySelectionChanged(TSharedPtr<FUnrealLuaWatchedObjectHierarchyItem> selectedItem, ESelectInfo::Type selectionMethod)

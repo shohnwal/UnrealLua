@@ -125,7 +125,7 @@ sol::object UnrealLua::PropertyHelper::GetPropertyValue(const FGetPropertyValueP
 	if(!interestingFlags) [[unlikely]]
 	{
 		//no overlapping match with any supported properties
-		LUA_LOG_ERROR("Can't get value for property %s, property type %s is not supported by UnrealLua", *params.Prop->GetFullName(), *params.Prop->GetCPPType())
+		LUA_LOG_ERROR(params.Lua, "Can't get value for property %s, property type %s is not supported by UnrealLua", *params.Prop->GetFullName(), *params.Prop->GetCPPType())
 		return sol::nil;
 	}
 
@@ -260,7 +260,7 @@ int UnrealLua::PropertyHelper::GetPropertyValue(FPushPropertyValueParams& params
 	if(!interestingFlags) [[unlikely]]
 	{
 		//no overlapping match with any supported properties
-		LUA_LOG_ERROR("Can't get value for property %s, property type %s is not supported by UnrealLua", *params.Prop->GetFullName(), *params.Prop->GetCPPType())
+		LUA_LOG_ERROR(params.Lua, "Can't get value for property %s, property type %s is not supported by UnrealLua", *params.Prop->GetFullName(), *params.Prop->GetCPPType())
 		return sol::stack::push(params.Lua, sol::nil);
 	}
 

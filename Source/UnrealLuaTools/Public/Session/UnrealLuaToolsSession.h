@@ -5,6 +5,7 @@
 #include "Subsystem/UnrealLuaTools.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Tools/UnrealLuaToolDelegates.h"
+#include "Widgets/Layout/SSplitter.h"
 #include "UnrealLuaToolsSession.generated.h"
 class UGameLuaContext;
 class SUnrealLuaDraggableBoxOverlay;
@@ -43,8 +44,8 @@ public:
 
 	void NotifyInputKeyEvent(const FInputKeyEventArgs& InputKeyEventArgs);
 	void Tick(float dt);
-	
-	
+
+
 	UUnrealLuaTool* GetTool(TSubclassOf<UUnrealLuaTool> toolClass) const;
 	
 	template<typename T>
@@ -61,7 +62,10 @@ public:
 	virtual UGameViewportClient* GetViewportClient() const override;
 	virtual UGameInstance* GetGameInstance() const override;
 	virtual FOnInputKeySignature& GetOninputKeyEvent() override;
-	virtual TSharedPtr<SConstraintCanvas> GetCanvas() const override;
+	TSharedPtr<SConstraintCanvas> GetCanvas() const;
+	virtual TSharedPtr<SOverlay> GetLeftOverlay() const override;
+	virtual TSharedPtr<SOverlay> GetRightOverlay() const override;
+	virtual TSharedPtr<SOverlay> GetCenterOverlay() const override;
 
 	UPROPERTY(VisibleAnywhere, Category = "UnrealLua")
 	TWeakObjectPtr<UGameViewportClient> GameViewportClient = nullptr;
@@ -80,4 +84,8 @@ public:
 	TArray<TWeakPtr<SGamescreenDockableWindowWidget>> InputModeOverriders = {};
 	
 	FOnInputKeySignature OnInputKeyEvent = {};
+	TSharedPtr<SOverlay> LeftOverlay = {};
+	TSharedPtr<SOverlay> CenterOverlay = {};
+	TSharedPtr<SOverlay> RightOverlay = {};
+	TSharedPtr<SSplitter> ScreenSplitter = {};
 };

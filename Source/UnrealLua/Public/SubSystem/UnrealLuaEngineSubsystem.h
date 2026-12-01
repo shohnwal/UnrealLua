@@ -8,6 +8,7 @@
 #include "LuaContext/LuaImportRegistry.h"
 #include "LuaContext/ScopedLuaContext.h"
 #include "UObjectRegistry/UnrealLuaUObjectRegistry.h"
+#include "Utility/LuaLogContext.h"
 #include "UnrealLuaEngineSubsystem.generated.h"
 
 
@@ -23,6 +24,7 @@ class UUnrealLuaDebug;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnLuaGameSessionActiveChangedDelegate, UUnrealLuaEngineSubsystem*, luaSystem, bool, isSessionActive);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnLuaGameSessionActiveChangedNativeDelegate, UUnrealLuaEngineSubsystem*, bool);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnLuaContextActiveChangedDelegate, UUnrealLuaEngineSubsystem*, luaSystem, TScriptInterface<ILuaContext>, luaContext, bool, isLuaContextActive);
+
 UCLASS(Transient)
 class UNREALLUA_API UUnrealLuaEngineSubsystem : public UEngineSubsystem
 {
@@ -102,4 +104,11 @@ public:
 
 	bool HasCompilerError() const;
 	bool CanRunLua() const;
+
+	FOnLuaLogMessageDelegate& GetOnLuaLogMessageDelegate();
+
+	static void NotifyLuaLogMessage(const FLuaLogContext& context);
+
+private:
+	FOnLuaLogMessageDelegate OnLuaLogMessageDelegate = {};
 };

@@ -252,7 +252,7 @@ bool UUnrealLuaConfig::AllowOverrideTick()
 	return UUnrealLuaConfig::GetAppliedLuaSessionSettings().bOverrideTick;
 }
 
-bool UUnrealLuaConfig::UsePackagePathAsFolders()
+bool UUnrealLuaConfig::UseBlueprintPackagePathAsFoldersForDefaultScripts()
 {
 	return UUnrealLuaConfig::GetAppliedLuaSessionSettings().bUsePackagePathForBlueprintDefaultScripts;
 }
@@ -310,6 +310,11 @@ bool UUnrealLuaConfig::ShouldMultithreadGC()
 int32 UUnrealLuaConfig::GetLuaIncrementalGCLimit()
 {
 	return UUnrealLuaConfig::GetAppliedLuaSessionSettings().LuaIncrementalGCLimit;
+}
+
+bool UUnrealLuaConfig::ShouldPauseOnLuaError()
+{
+	return UUnrealLuaConfig::GetAppliedLuaSessionSettings().bPauseOnLuaError;
 }
 
 const FUnrealLuaConfigData& UUnrealLuaConfig::GetCachedSettings()

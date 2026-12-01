@@ -154,6 +154,11 @@ namespace UnrealLua::Config
 			GET_MEMBER_NAME_CHECKED(FUnrealLuaConfigData, bMultithreadGC),
 			"Determines whether to use multithreaded UObject reference collection in Lua states\n"
 			"Default is true (on)."
+		},
+		{
+			GET_MEMBER_NAME_CHECKED(FUnrealLuaConfigData, bPauseOnLuaError),
+			"Pause the game and open Lua tools when a Lua error happens\n"
+			"Default is false (off)."
 		}
 	};
 }

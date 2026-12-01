@@ -110,7 +110,7 @@ void FEnumPropertyDescr::SetPropertyValue(const TSetPropertyValueParams<LUAOBJ>&
 				prop->GetUnderlyingProperty()->SetIntPropertyValue(address, value);
 				return;
 			}
-			LUA_LOG_ERROR("Unknown enum value %hs for enum property %s of enum type %s", strv.data(), *prop->GetName(), *prop->GetEnum()->CppType)
+			LUA_LOG_ERROR(params.LuaValue.lua_state(), "Unknown enum value %hs for enum property %s of enum type %s", strv.data(), *prop->GetName(), *prop->GetEnum()->CppType)
 			return;
 		}
 		/*
@@ -143,7 +143,7 @@ void FEnumPropertyDescr::SetPropertyValue(const TSetPropertyValueParams<LUAOBJ>&
 					return;
 				}	
 			}
-			LUA_LOG_ERROR("Incompatible LuaUEnumEntry enum type %s for enum property %s of enum type %s", *GetNameSafe(entry->uenum), *prop->GetName(), *prop->GetEnum()->CppType)
+			LUA_LOG_ERROR(params.LuaValue.lua_state(), "Incompatible LuaUEnumEntry enum type %s for enum property %s of enum type %s", *GetNameSafe(entry->uenum), *prop->GetName(), *prop->GetEnum()->CppType)
 			return;
 		}
 	}

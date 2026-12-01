@@ -163,7 +163,11 @@ void UGameLuaContext::Deinitialize()
 		}		
 	}
 
-	UUnrealLuaEngineSubsystem::Get()->NotifyEndGameSession(this);	
+	auto ss = UUnrealLuaEngineSubsystem::Get();
+	if (ss)
+	{
+		ss->NotifyEndGameSession(this);	
+	}
 
 	this->LuaContext.Reset();
 		

@@ -3,7 +3,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "ContextMenu/LuaScriptEditorContextMenuBuilder.h"
 #include "Framework/SlateDelegates.h"
 #include "Styling/ISlateStyle.h"
 #include "Styling/SlateWidgetStyleAsset.h"
@@ -13,8 +12,12 @@
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Input/SMultiLineEditableTextBox.h"
 #include "Widgets/Layout/SScrollBar.h"
+#include "Widgets/Views/SListView.h"
 #include "Widgets/Text/SMultiLineEditableText.h"
 
+class UMultiLineEditableTextBox;
+class SScrollBox;
+class STextBlock;
 class SMultiLineEditableTextBox;
 /**
  * 
@@ -23,6 +26,14 @@ class IErrorReportingWidget;
 class ITextLayoutMarshaller;
 class SLuaScriptBoxSubEditor;
 
+struct FUnreaLLuaMultilineTextBoxLineNumberData
+{
+	TWeakPtr<STextBlock> TextBlock = nullptr;
+	TWeakPtr<SButton> Button = nullptr;
+	int32 LineNumber = 0;
+	uint8 NumDigits = 0;
+	uint8 LineBreak:1 = false;
+};
 
 class UNREALLUATOOLS_API SMultiLineEditableTextBoxEx : public SMultiLineEditableTextBox//, public ILuaScriptEditorContextMenuOwner
 {
@@ -33,6 +44,7 @@ public:
 		, _Text()
 		, _HintText()
 		, _SearchText()
+		, _ShowLineNumbers(false)
 		, _Font()
 		, _ForegroundColor()
 		, _ReadOnlyForegroundColor()
@@ -86,6 +98,8 @@ public:
 
 		/** Text to search for (a new search is triggered whenever this text changes) */
 		SLATE_ATTRIBUTE( FText, SearchText )
+
+		SLATE_ARGUMENT( bool, ShowLineNumbers )
 
 		/** Font color and opacity (overrides Style) */
 		SLATE_ATTRIBUTE( FSlateFontInfo, Font )
@@ -248,6 +262,9 @@ public:
 	/** Constructs this widget with InArgs */
 	void Construct(const FArguments& InArgs);
 	
+	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
+	
+	void NotifyTextChanged(const FText& text);
 	FReply NotifyTextKeyDown(const FGeometry& geometry, const FKeyEvent& keyEvent);
 	
 	TSharedPtr<SMultiLineEditableText> GetEditableText() const;
@@ -257,11 +274,22 @@ public:
 	
 	virtual void NotifyInsertTextFromContextMenu(FString text);
 	
+	int32 GetNumLines() const;
+	
 	FTextSelection GetTextSelection() const;
 	
+	void UpdateLineNumbers();
+
+	void NotifyLineNumberButtonPressed(int32 lineNumber);
+	
+	TSharedRef<ITableRow> OnGenerateNumbersListItem(TSharedPtr<FUnreaLLuaMultilineTextBoxLineNumberData> item, const TSharedRef<STableViewBase>& tableViewBase);
 
 	virtual TSharedRef<SMultiLineEditableTextBoxEx> GetEditableTextBox();
 	void SelectText(const FTextLocation& InSelectionStart, const FTextLocation& InCursorLocation);
-
+	
+	FOnTextChanged OnTextChanged = {};
 	FOnKeyDown OnKeyDownHandler = {};
+	TSharedPtr<SListView<TSharedPtr<FUnreaLLuaMultilineTextBoxLineNumberData>>> LineNumbersScrollBox = {};
+	TArray<TSharedPtr<FUnreaLLuaMultilineTextBoxLineNumberData>> LineNumbersItems = {};
+	TSharedPtr<SSpacer> LineNumbersPadding = {};
 };

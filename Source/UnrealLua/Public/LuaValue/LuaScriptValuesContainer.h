@@ -78,7 +78,7 @@ private:
 public:
 	//Setters
 	void ResetNonPropertyWrapperValuesButKeepListeners();
-	void EmptyAllLuaScriptValues();
+	void EmptyAllLuaScriptValues(bool withBroadcastvalues = true);
 	bool HasAnyLuaScriptValues() const;
 	int32 GetNumLuaScriptValues() const;
 	void CleanUpLuaScriptValuesForLuaState(lua_State* L);

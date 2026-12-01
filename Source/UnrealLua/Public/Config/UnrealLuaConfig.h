@@ -169,6 +169,9 @@ struct UNREALLUA_API FUnrealLuaConfigData
 	UPROPERTY(Config, EditAnywhere, Category="Editor")
 	FString EditorGameMode = "Editor";
 	
+	UPROPERTY(Config, EditAnywhere, Category="Debug Settings") ///
+	bool bPauseOnLuaError = false;
+	
 	//Ensures that values are valid by adjusting invalid values
 	//If returns false, fatal errors were made and we should not accept this config data
 	bool EnsureValidity();
@@ -236,7 +239,7 @@ public:
 
 	static bool AllowOverrideTick();
 
-	static bool UsePackagePathAsFolders();
+	static bool UseBlueprintPackagePathAsFoldersForDefaultScripts();
 	static bool IsMultithreadReplicationEnabled();
 	static bool IsLuaWriteOnCDOAllowed();
 
@@ -251,6 +254,8 @@ public:
 	static int32 GetLuaGCStepPause();
 	static bool ShouldMultithreadGC();
 	static int32 GetLuaIncrementalGCLimit();
+	
+	static bool ShouldPauseOnLuaError();
 	
 	UPROPERTY(Config, EditAnywhere, Category="General Settings")
 	bool bLuaEnabled = true;
@@ -374,6 +379,9 @@ public:
 	
 	UPROPERTY(Config, EditAnywhere, Category="Editor")
 	FString EditorGameMode = "Editor";
+	
+	UPROPERTY(Config, EditAnywhere, Category="Debug Settings") ///
+	bool bPauseOnLuaError = false;
 	
 #if WITH_EDITORONLY_DATA
 	UPROPERTY(Config, EditAnywhere, Category="Editor")

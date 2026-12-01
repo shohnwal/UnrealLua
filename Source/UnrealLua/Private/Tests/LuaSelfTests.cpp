@@ -111,7 +111,7 @@ bool UnrealLua::SelfTest::TEST(sol::state_view& lua, const char* content)
 	{
 		sol::error err = res;
 		std::string_view what = err.what();
-		LUA_LOG_ERROR("Error during self test: %hs", what.data())
+		LUA_LOG_ERROR(lua.lua_state(), "Error during self test: %hs", what.data())
 		return false;
 	}
 	return true;

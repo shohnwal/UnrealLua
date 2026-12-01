@@ -287,6 +287,11 @@ bool FLuaScriptValue::IsDead() const
 	return this->Value.IsDead();
 }
 
+void FLuaScriptValue::ClearDelegate()
+{
+	this->RemoveBroadcastMulticastDelegate();
+}
+
 void FLuaScriptValue::RemoveBroadcastMulticastDelegate()
 {
 	//delete this->OnValueChanged;

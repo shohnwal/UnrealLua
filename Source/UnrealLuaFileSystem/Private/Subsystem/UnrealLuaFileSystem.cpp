@@ -195,7 +195,7 @@ void UUnrealLuaFileSystem::AssignDirectoryFlags()
 {
 	verify(this->Root->IsRoot())
 	this->GetRoot()->FindChild(UnrealLua::FileSystem::LuaGameModeFolder)->SetDirectoryType(EUnrealLuaDirectoryType::GameModeDirectory);
-	this->GetRoot()->FindChild(UnrealLua::FileSystem::DefaultUnrealTypesFolder)->SetDirectoryType(EUnrealLuaDirectoryType::CompiledTypesDirectory);
+	this->GetRoot()->FindChild(UnrealLua::FileSystem::DefaultUnrealTypesFolder)->SetDirectoryType(EUnrealLuaDirectoryType::UnrealTypesDirectory);
 	this->GetRoot()->FindChild(UnrealLua::FileSystem::DefaultLuaScriptFolder)->SetDirectoryType(EUnrealLuaDirectoryType::DefaultScriptDirectory);
 }
 
@@ -425,7 +425,7 @@ bool UUnrealLuaFileSystem::CreateNewDirectory(const TSharedRef<FUnrealLuaFileSys
 			}
 			else if (directoryName == UnrealLua::FileSystem::DefaultUnrealTypesFolder)
 			{
-				newDirectory->SetDirectoryType(EUnrealLuaDirectoryType::CompiledTypesDirectory);
+				newDirectory->SetDirectoryType(EUnrealLuaDirectoryType::UnrealTypesDirectory);
 			}
 			else if (directoryName == UnrealLua::FileSystem::LuaGameModeFolder)
 			{
@@ -1123,7 +1123,7 @@ void UUnrealLuaFileSystem::AddDirectoryByFilesystemCommand(const FUnrealLuaFileC
 		}
 		else if (itemName == UnrealLua::FileSystem::DefaultUnrealTypesFolder)
 		{
-			newDirectory->SetDirectoryType(EUnrealLuaDirectoryType::CompiledTypesDirectory);
+			newDirectory->SetDirectoryType(EUnrealLuaDirectoryType::UnrealTypesDirectory);
 		}
 		else if (itemName == UnrealLua::FileSystem::LuaGameModeFolder)
 		{

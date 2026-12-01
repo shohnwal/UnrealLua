@@ -25,7 +25,7 @@ struct FLuaScriptReloadCache;
 struct FLuaOverrideCallParams;
 struct FLuaRepLayout;
 
-struct UNREALLUA_API FLuaUObjectItemHandle// : public ILuaLightUserdata
+struct alignas(8) UNREALLUA_API FLuaUObjectItemHandle// : public ILuaLightUserdata
 {
 	FLuaUObjectItemHandle(FLuaUObjectItem& item);
 	FLuaUObjectItem* Item = nullptr;
@@ -236,8 +236,8 @@ inline int FLuaUObjectItem::__indexAsUEnum(sol::stack_object key)
 	{
 		return 0;
 	}
-	FLuaUEnumMapping* uenum = this->PropertyMapping.GetPtr<FLuaUEnumMapping>();
-	return uenum->__index(key);
+	const FLuaUEnumMapping& uenum = this->PropertyMapping.Get<FLuaUEnumMapping>();
+	return uenum.__index(key);
 }
 
 
@@ -246,8 +246,12 @@ inline void FLuaUObjectItem::__newindex(sol::stack_object& key, sol::stack_objec
 	//at this point FLuaObjectWrapper already checked object validity via GetItemPtr, no need to check again!
 	if(this->Object->HasAllFlags(RF_ClassDefaultObject)) [[unlikely]]
 	{
-		//PROP_LOG_ERROR("Can't modify default object %s", *obj->GetName())
-		return;
+		if (!UUnrealLuaConfig::IsLuaWriteOnCDOAllowed())
+		{
+			//LUA_LOG_ERROR("Can't modify default object %s", *obj->GetName())
+			return;	
+		}
+		
 	}
 	this->SetScriptValue(key, value);
 }

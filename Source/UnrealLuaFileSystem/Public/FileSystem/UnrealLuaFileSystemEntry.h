@@ -11,7 +11,7 @@ enum class EUnrealLuaDirectoryType : uint8
 	None,
 	RootDirectory,
 	DefaultScriptDirectory,
-	CompiledTypesDirectory,
+	UnrealTypesDirectory,
 	GameModeDirectory,
 };
 ENUM_CLASS_FLAGS(EUnrealLuaDirectoryType);
@@ -29,9 +29,9 @@ struct UNREALLUAFILESYSTEM_API FUnrealLuaFileSystemEntry : public TSharedFromThi
 		this->RebuildFullPath();
 	}
 	
-	TArray<TSharedPtr<FUnrealLuaFileSystemEntry>>::RangedForIteratorType begin() { return this->AccessSubDirectories().begin(); }
+	TArray<TSharedPtr<FUnrealLuaFileSystemEntry>>::RangedForIteratorType begin() { return this->AccessChildren().begin(); }
 	TArray<TSharedPtr<FUnrealLuaFileSystemEntry>>::RangedForConstIteratorType begin() const { return this->Children.begin(); }
-	TArray<TSharedPtr<FUnrealLuaFileSystemEntry>>::RangedForIteratorType end() { return this->AccessSubDirectories().end(); }
+	TArray<TSharedPtr<FUnrealLuaFileSystemEntry>>::RangedForIteratorType end() { return this->AccessChildren().end(); }
 	TArray<TSharedPtr<FUnrealLuaFileSystemEntry>>::RangedForConstIteratorType end() const { return this->Children.end(); }
 	
 	bool SaveFile(const FString& content) const;
@@ -85,7 +85,7 @@ struct UNREALLUAFILESYSTEM_API FUnrealLuaFileSystemEntry : public TSharedFromThi
 		return this->Children;
 	}
 	
-	/** @return Returns all subdirectories, read-only, recursive */
+	/** @return Returns all files in subdirectories, read-only, recursive */
 	TArray<TSharedPtr<FUnrealLuaFileSystemEntry>> GetAllFilesRecursive(const TArray<FString>& excludedFileStarts = {}, const TArray<FString>& excludedFileEnds = {})
 	{
 		TArray<TSharedPtr<FUnrealLuaFileSystemEntry>> foundFiles = {};
@@ -118,8 +118,8 @@ struct UNREALLUAFILESYSTEM_API FUnrealLuaFileSystemEntry : public TSharedFromThi
 		return foundFiles;
 	}
 
-	/** @return Returns all subdirectories, read or write */
-	TArray<TSharedPtr<FUnrealLuaFileSystemEntry>>& AccessSubDirectories()
+	/** @return Returns all children (files and subdirectories, read or write) */
+	TArray<TSharedPtr<FUnrealLuaFileSystemEntry>>& AccessChildren()
 	{
 		return Children;
 	}
@@ -174,6 +174,25 @@ struct UNREALLUAFILESYSTEM_API FUnrealLuaFileSystemEntry : public TSharedFromThi
 	bool IsDefaultScriptDirectory() const
 	{
 		return this->DirectoryType == EUnrealLuaDirectoryType::DefaultScriptDirectory;
+	}
+	
+	bool IsInUnrealTypesDirectory()
+	{
+		TSharedPtr<const FUnrealLuaFileSystemEntry> current = this->SharedThis(this);
+		while (current.IsValid())
+		{
+			if (current->IsUnrealTypesDirectory())
+			{
+				return true;
+			}
+			current = current->GetParentFolder();
+		}
+		return false;
+	}
+	
+	bool IsUnrealTypesDirectory() const
+	{
+		return this->DirectoryType == EUnrealLuaDirectoryType::UnrealTypesDirectory;	
 	}
 	
 	bool IsRoot() const
@@ -242,6 +261,13 @@ struct UNREALLUAFILESYSTEM_API FUnrealLuaFileSystemEntry : public TSharedFromThi
 	TArray<TSharedPtr<FUnrealLuaFileSystemEntry>> GetSubDirectories() const;
 
 	void SetDirectoryType(EUnrealLuaDirectoryType newDirectoryType);
+
+
+	bool IsUnrealTypesBackupDirectory()
+	{
+		return this->IsDirectory() && this->IsInUnrealTypesDirectory() && this->GetFileSystemName() == ".CompiledBackup";	
+	}
+
 private:
 	void RemoveFromParent();
 	FString BuildFullPath() const;

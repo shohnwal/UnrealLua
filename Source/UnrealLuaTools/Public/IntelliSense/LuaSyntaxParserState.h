@@ -70,7 +70,8 @@ struct UNREALLUATOOLS_API FLuaSyntaxParserState
 	void Start();
 	int32 GetCurrentLineNumber() const;
 	FTextRange GetCurrentLineOffSet() const;
-	void EnterScope(const FString& keyword);
+	void EnterScope(const FString& keyword, bool isFunction);
+	void SetScopeFunctionName(const FString& funcName);
 	bool LeaveScope(const FString& keyword);
 
 	TSharedPtr<FUnrealLuaSyntaxVariable> FindVar(const FString& varName);
@@ -111,6 +112,10 @@ struct UNREALLUATOOLS_API FLuaSyntaxParserState
 	
 	TSharedPtr<FUnrealLuaSyntaxTextRun> GetPreviousLineRun();
 	void SetPreviousLineRun(TSharedPtr<FUnrealLuaSyntaxTextRun> previousLineRun);
+	
+	bool IsFirstInLine() const;
+	void SetNotFirstInLine();
+	const FUnrealLuaSyntaxParserScope& GetCurrentScope() const;
 
 private:
 	TArray<FLuaSyntaxFunctionParam> FuncParamStash = {};
@@ -123,4 +128,5 @@ private:
 	FTextRange LineOffset = {0,0};
 	int32 LineNumber = 0;
 	ELuaSyntaxParseState ParseState = ELuaSyntaxParseState::None;
+	bool bFirstInLine = false;
 };

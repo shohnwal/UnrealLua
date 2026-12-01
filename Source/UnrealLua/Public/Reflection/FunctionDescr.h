@@ -18,7 +18,7 @@ namespace UnrealLua::LuaScriptCall
 	extern FFunctionDescr* CurrentFunc;
 }
 
-struct UNREALLUA_API FFunctionDescr
+struct alignas(8) UNREALLUA_API FFunctionDescr
 {
 	static void RegisterUsertype(sol::state_view& lua);
 	

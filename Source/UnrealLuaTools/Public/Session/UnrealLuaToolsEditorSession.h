@@ -23,6 +23,10 @@ public:
 	virtual UGameViewportClient* GetViewportClient() const override;
 	virtual UGameInstance* GetGameInstance() const override;
 	virtual TSharedPtr<SConstraintCanvas> GetCanvas() const override;
+	virtual TSharedPtr<SOverlay> GetLeftOverlay() const override { return nullptr; };
+	virtual TSharedPtr<SOverlay> GetRightOverlay() const override { return nullptr; };
+	virtual TSharedPtr<SOverlay> GetCenterOverlay() const override { return nullptr; };
+
 	virtual FOnInputKeySignature& GetOninputKeyEvent() override;
 	virtual TSharedPtr<FScopedLuaContext> GetScopedLuaContext() const override;
 	virtual ELuaToolsSessionType GetSessionType() const override;

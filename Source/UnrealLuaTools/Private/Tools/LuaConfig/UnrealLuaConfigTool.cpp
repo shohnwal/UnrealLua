@@ -12,7 +12,6 @@ void UUnrealLuaConfigTool::InitializeTool()
 	TScriptInterface<ILuaToolsSession> session{this->SessionInfo.Get()}; 
 	TSharedRef<SUnrealLuaConfigEditor> editor = SNew(SUnrealLuaConfigEditor)
 	.Session(session);
-
 	
 	this->LuaConfigEditor = editor;
 }

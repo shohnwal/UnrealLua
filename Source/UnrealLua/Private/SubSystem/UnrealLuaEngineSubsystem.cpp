@@ -5,6 +5,7 @@
 
 #include "LuaContext/ScopedLuaContext.h"
 #include "UnrealLua.h"
+#include "BlueprintSupport/UnrealLuaUtility.h"
 #include "sol/sol.hpp"
 #include "Config/UnrealLuaConfig.h"
 #include "Debug/UnrealLuaDebug.h"
@@ -19,10 +20,12 @@
 #include "UObject/Linker.h"
 #include "Utility/AssetHelper.h"
 #include "Config/UnrealLuaConstants.h"
+#include "Kismet/GameplayStatics.h"
 #include "LuaCallHelpers/LuaScriptOverrideCalls.h"
 #include "Subsystem/UnrealLuaFileSystem.h"
 #include "Tests/LuaSelfTests.h"
 #include "UObjectRegistry/LuaUObjectRegistry.h"
+#include "Utility/LuaLogContext.h"
 
 #if WITH_EDITOR
 #include "Settings/ProjectPackagingSettings.h"
@@ -45,6 +48,11 @@ FString UnrealLua::Paths::FullProjectDir = "";
 
 static UUnrealLuaEngineSubsystem* GUnrealLuaEngineSubsystem = nullptr;
 
+namespace UnrealLua
+{
+	bool bIsGameSessionActive = false;  
+}
+
 
 
 UUnrealLuaEngineSubsystem* UUnrealLuaEngineSubsystem::Get()
@@ -61,6 +69,8 @@ bool UUnrealLuaEngineSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 void UUnrealLuaEngineSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
+	
+	UnrealLua::bIsGameSessionActive = false;
 	
 	Collection.InitializeDependency<UUnrealLuaFileSystem>();
 	
@@ -162,7 +172,6 @@ void UUnrealLuaEngineSubsystem::InitCoreSystems()
 		if (IsEngineExitRequested())
 		{
 			this->ActiveLuaContexts.Empty();		
-			LUA_LOG_ERROR(" \n========================================\nUnreal Lua Engine Subsystem aborting game!!!\n=============================");
 			return;
 		}
 	}
@@ -313,7 +322,10 @@ void UUnrealLuaEngineSubsystem::NotifyBeginGameSession(const TScriptInterface<IL
 	//verify(this->LuaGCObjects.IsEmpty());
 	bool bWasActive = this->IsGameSessionActive();
 	this->ActiveLuaContexts.AddUnique(ictx);
+	UnrealLua::bIsGameSessionActive = true;
 	bool bIsActive = this->IsGameSessionActive();
+	
+	
 	if(!bWasActive && bIsActive)
 	{
 		UUnrealLuaConfig::Get()->CommitCachedSettingsForLuaSession();
@@ -342,6 +354,10 @@ void UUnrealLuaEngineSubsystem::NotifyEndGameSession(const TScriptInterface<ILua
 	{
 		return;
 	}
+	if (!this->ActiveLuaContexts.Contains(ictx))
+	{
+		return;
+	}
 	LUA_LOG("Unreal Lua Engine Subsystem : Lua Context %s ending game session", *GetNameSafe(ictx.GetObject()));
 	int32 removed = this->ActiveLuaContexts.RemoveSingle(ictx);
 	verify(removed == 1);
@@ -349,6 +365,7 @@ void UUnrealLuaEngineSubsystem::NotifyEndGameSession(const TScriptInterface<ILua
 	this->OnLuaContextActiveChanged.Broadcast(this, ictx, false);
 	
 	const bool sessionEnded = this->ActiveLuaContexts.IsEmpty();
+	
 	if (sessionEnded)
 	{
 		this->OnLuaGameSessionActiveChanged.Broadcast(this, false);
@@ -361,6 +378,9 @@ void UUnrealLuaEngineSubsystem::NotifyEndGameSession(const TScriptInterface<ILua
 	if(sessionEnded)
 	{
 		LUA_LOG("Unreal Lua Engine Subsystem deactivating Object Registry");
+		
+		UnrealLua::bIsGameSessionActive = false;
+		
 		this->UObjectRegistry->SetActive(false);
 
 		//Manually collect garbage
@@ -402,8 +422,15 @@ void UUnrealLuaEngineSubsystem::CleanUpObjectsForLuaContext(const TScriptInterfa
 
 bool UUnrealLuaEngineSubsystem::IsGameSessionActive()
 {
+#if WITH_EDITOR
 	UUnrealLuaEngineSubsystem* ss = UUnrealLuaEngineSubsystem::Get();
-	return ss && !ss->ActiveLuaContexts.IsEmpty();
+	verify(ss || !UnrealLua::bIsGameSessionActive)
+	if (ss)
+	{
+		verify(ss->ActiveLuaContexts.IsEmpty() != UnrealLua::bIsGameSessionActive);
+	}
+#endif
+	return UnrealLua::bIsGameSessionActive;
 }
 
 TArray<TScriptInterface<ILuaContext>> UUnrealLuaEngineSubsystem::GetActiveLuaContextList()
@@ -452,4 +479,46 @@ bool UUnrealLuaEngineSubsystem::CanRunLua() const
 		return false;
 	}
 	return true;
+}
+
+FOnLuaLogMessageDelegate& UUnrealLuaEngineSubsystem::GetOnLuaLogMessageDelegate()
+{
+	return OnLuaLogMessageDelegate;
+}
+
+void UUnrealLuaEngineSubsystem::NotifyLuaLogMessage(const FLuaLogContext& context)
+{	
+	FLuaLogContext broadcastContext = context;
+
+	auto ss = UUnrealLuaEngineSubsystem::Get();
+	
+	if (!ss)
+	{
+		return;
+	}
+	if (context.L)
+	{
+		broadcastContext.LuaContext = FScopedLuaContext::GetOwningLuaContextFromLuaState(context.L);
+		if (broadcastContext.LuaContext && !context.World)
+		{
+			broadcastContext.World = broadcastContext.LuaContext->GetWorldFromUObject();
+		}
+	}
+	else if (context.World)
+	{
+		TScriptInterface<ILuaContext> ctx;
+		if (UUnrealLuaUtility::GetLuaContextFromWorldContext(context.World, ctx))
+		{
+			broadcastContext.LuaContext = ctx;
+			if (!broadcastContext.L)
+			{
+				broadcastContext.L = ctx->GetScopedLuaContext().GetLuaThisState();
+			}
+		}
+	}
+	else
+	{
+		//neither L nor World were provided, so no method to get any further context
+	}
+	ss->OnLuaLogMessageDelegate.Broadcast(broadcastContext);
 }

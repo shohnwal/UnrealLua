@@ -9,6 +9,7 @@ inline const TCHAR* UnrealLuaAnnotations[] =
 	TEXT("---@Return"),
 	TEXT("---@UNREALLUA"),
 	TEXT("---@Type"),
+	TEXT("---@Import")
 };
 
 inline const TCHAR* LuaOperators[] =
@@ -61,6 +62,9 @@ inline const TCHAR* LuaKeywords[] =
 	TEXT("return"),
 	TEXT("true"),
 	TEXT("false"),
+	
+	//UnrealLua custom keywords
+	TEXT("import")
 };
 
 inline const TCHAR* LuaScopeStartKeywords[] =
@@ -69,8 +73,7 @@ inline const TCHAR* LuaScopeStartKeywords[] =
 	TEXT("while"),
 	TEXT("repeat"),
 	TEXT("if"),
-	//TEXT("then"),			
-	TEXT("function"),
+	//TEXT("then")
 };
 
 inline const TCHAR* LuaScopeEndAndStartKeywords[] =
@@ -83,5 +86,5 @@ inline const TCHAR* LuaScopeEndKeywords[] =
 {
 	TEXT("until"),
 	TEXT("end"),
-	TEXT("function"),
+	//TEXT("function"),
 };

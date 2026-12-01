@@ -619,12 +619,12 @@ void FUObjectPropertyDescr::SetClassPropertyValue(const TSetPropertyValueParams<
 				}
 				else
 				{
-					LUA_LOG_ERROR("FLuaUClass::UClass %s is not a child class of %s for property %s", *clazz->GetName(), *classProp->MetaClass->GetName(), *classProp->GetName())
+					LUA_LOG_ERROR(params.LuaValue.lua_state(), "FLuaUClass::UClass %s is not a child class of %s for property %s", *clazz->GetName(), *classProp->MetaClass->GetName(), *classProp->GetName())
 				}
 			}
 			else
 			{
-				LUA_LOG_ERROR("FLuaUClass::FSoftClassPath %s failed to load as TSubclass for class %s and property %s"  , *uclassval.TryLoadClass()->GetName(), *classProp->MetaClass->GetName(), *classProp->GetName())
+				LUA_LOG_ERROR(params.LuaValue.lua_state(), "FLuaUClass::FSoftClassPath %s failed to load as TSubclass for class %s and property %s"  , *uclassval.TryLoadClass()->GetName(), *classProp->MetaClass->GetName(), *classProp->GetName())
 			}
 		
 			return;
@@ -687,12 +687,12 @@ void FUObjectPropertyDescr::SetClassPropertyValue(const TSetPropertyValueParams<
 				}
 				else
 				{
-					LUA_LOG_ERROR("UClass from string %s is not a child class of %s for property %s", *clazz->GetName(), *classProp->MetaClass->GetName(), *classProp->GetName())
+					LUA_LOG_ERROR(params.LuaValue.lua_state(), "UClass from string %s is not a child class of %s for property %s", *clazz->GetName(), *classProp->MetaClass->GetName(), *classProp->GetName())
 				}
 			}
 			else
 			{
-				LUA_LOG_ERROR("FSoftClassPath from string %s is not a valid class as TSubclass for class %s and property %s"  , *name, *classProp->MetaClass->GetName(), *classProp->GetName())
+				LUA_LOG_ERROR(params.LuaValue.lua_state(), "FSoftClassPath from string %s is not a valid class as TSubclass for class %s and property %s"  , *name, *classProp->MetaClass->GetName(), *classProp->GetName())
 			}
 			return;
 		}

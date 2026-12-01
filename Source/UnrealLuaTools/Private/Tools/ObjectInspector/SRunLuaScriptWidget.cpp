@@ -31,7 +31,7 @@ void SRunLuaScriptWidget::Construct(const FArguments& InArgs)
 	.GameScreenAlignment(InArgs._GameScreenAlignment)
 	.StartAsWindow(InArgs._StartAsWindow)
 	.InitiallyHidden(InArgs._InitiallyHidden)
-	.DraggableInGameScreen(true)
+	.DockingMode(EDockableWindowDockingMode::Draggable)
 	);
 	
 	this->MainContentSizeBox->SetHeightOverride(600);

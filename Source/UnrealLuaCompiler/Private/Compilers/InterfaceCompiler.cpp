@@ -46,7 +46,7 @@ UClass* UnrealLua::Compiler::CreateSkeletonInterfaceClass(FUnrealLuaCompilerUInt
 	UObject* existing = FindObjectSafe<UObject>(destinationPackage, *newClassName);
 	if (existing)
 	{
-		LUA_LOG_ERROR("Can not compile Lua-Compiled UInterface %s from file %s: A type with such a name already exists", *newClassName, *prototype.FileName);
+		LUA_LOG_ERROR(nullptr, "Can not compile Lua-Compiled UInterface %s from file %s: A type with such a name already exists", *newClassName, *prototype.FileName);
 		return nullptr;
 	}
 	

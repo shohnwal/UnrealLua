@@ -63,7 +63,7 @@ sol::variadic_results FFunctionDescr::operator()(sol::stack_object self, sol::va
 {
 	if (!self.valid())
 	{
-		LUA_LOG_ERROR("Unable to call reflected function : self is not valid. Please use \":\" instead of \".\" when calling a function or manually pass 'self' as a parameter when using \".\"")
+		LUA_LOG_ERROR(self.lua_state(), "Unable to call reflected function : self is not valid. Please use \":\" instead of \".\" when calling a function or manually pass 'self' as a parameter when using \".\"")
 		return {};
 	}
 
@@ -84,7 +84,7 @@ sol::variadic_results FFunctionDescr::operator()(sol::stack_object self, sol::va
 	
 	if (!obj)
 	{
-		LUA_LOG_ERROR("Unable to call reflected function : Could not find valid UObject, neither as self nor as self[true]. Please use \".\" instead of \":\" when calling a function or manually pass 'self' as a parameter")
+		LUA_LOG_ERROR(self.lua_state(), "Unable to call reflected function : Could not find valid UObject, neither as self nor as self[true]. Please use \".\" instead of \":\" when calling a function or manually pass 'self' as a parameter")
 		return {};	
 	}
 

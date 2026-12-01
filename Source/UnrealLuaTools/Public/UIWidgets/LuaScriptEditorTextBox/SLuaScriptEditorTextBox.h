@@ -19,6 +19,8 @@ class SScrollBox;
 class SExpandableArea;
 class SMultiLineEditableTextBoxEx;
 
+enum class ELuaIntellisenseMoveSelectionDirection : uint8;
+
 DECLARE_DELEGATE_OneParam(FNewChildEditorCreatedDelegate, TSharedRef<SLuaScriptBoxSubEditor>)
 /**
  * 
@@ -244,9 +246,9 @@ private:
 	void CheckForIntellisenseMenuForUFunctions();
 	void ShowIntellisenseMenuWithFieldsFor(UStruct* ustruct);
 	void ShowIntellisenseMenuWithFunctionsFor(UClass* uclass);
-	void MoveIntellisenseSelectionUp();
-	void MoveIntellisenseSelectionDown();
+	void MoveIntellisenseSelection(ELuaIntellisenseMoveSelectionDirection direction, bool fullPage = false);
 	void ConfirmIntellisenseSelection();
+	void ConfirmIntellisenseSelection(FString propertyName);
 	void CloseIntellisenseSelection();
 	void CloseIntellisenseSelection2();
 

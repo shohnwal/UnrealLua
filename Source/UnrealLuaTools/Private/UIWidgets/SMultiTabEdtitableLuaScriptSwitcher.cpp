@@ -8,6 +8,7 @@
 #include "Components/VerticalBox.h"
 #include "ContextMenu/LuaScriptEditorContextMenuBuilder.h"
 #include "FileSystem/UnrealLuaFileSystemEntry.h"
+#include "FileSystem/UnrealLuaFileSystemEntryHandle.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/MultiBox/SToolBarButtonBlock.h"
 #include "Misc/FileHelper.h"
@@ -485,16 +486,44 @@ void SMultiTabEdtiableLuaScriptSwitcherTab::SaveFile()
 	TWeakPtr<FUnrealLuaFileSystemEntry> fileHandle = this->FileHandle;
 	if (!fileHandle.IsValid())
 	{
-		FString filePath = this->FullPath;
-		if (filePath.IsEmpty())
+		if (this->FullPath.IsEmpty())
 		{
-			//auto saveDialog = SNew(SLuaScriptBoxSubEditorSaveFileDialog);
+			//ask for save location
+
+			/*
+			TSharedRef<SLuaScriptEditorFileBrowser> saveFileBrowser = SNew(SLuaScriptEditorFileBrowser)
+				.FileBrowserMode(SLuaScriptEditorFileBrowser::EFileBrowserMode::SaveFile)
+				.OnFileAction_Lambda([this](TSharedPtr<FUnrealLuaFileSystemEntry> file)
+				{
+					this->FullPath = file->GetFullPath();
+					this->bIsTemporaryFile = false;
+					this->FileHandle = file;
+					this->TabText->SetText(FText::FromString(file->GetFileSystemName()));
+					this->ClearFileDirty();			
+				});
 			
-			//this->AddNewChildObjectEditor(saveDialog);
-			//@TODO : ask for save location
-			filePath = "";
-			this->ClearFileDirty();
-			LUA_LOG_WARNING("Can not save file to disk: unnamed file asking for file path not implemented yet!")
+			saveFileBrowser->RebuildFileTree();
+			
+			FMenuBuilder menuBuilder(true, nullptr);
+			
+			menuBuilder.SetSearchable(false);
+	
+			menuBuilder.BeginSection(NAME_None, {});
+
+			menuBuilder.AddWidget(saveFileBrowser, FText::AsCultureInvariant("Save File"), true, false);
+
+			menuBuilder.EndSection();
+			
+			FWidgetPath WidgetPath = FWidgetPath();
+			
+			FSlateApplication::Get().PushMenu(
+				this->LinkedContentWidget.ToSharedRef(),
+				WidgetPath,
+				saveFileBrowser,
+				FSlateApplication::Get().GetCursorPos() - FVector2D(50,50), 
+				FPopupTransitionEffect::ContextMenu, false
+			);
+			*/
 			return;
 		}
 		LUA_LOG_WARNING("Creating new file handle")
@@ -504,7 +533,7 @@ void SMultiTabEdtiableLuaScriptSwitcherTab::SaveFile()
 	
 	if (!fileHandle.IsValid())
 	{
-		LUA_LOG_ERROR("Can not save file to %s, file handle not valid. Is the save path inside the Lua folder?", *this->FullPath);
+		LUA_LOG_ERROR(nullptr, "Can not save file to %s, file handle not valid. Is the save path inside the Lua folder?", *this->FullPath);
 		return;
 	}
 	FString fileContent = this->GetEditableText()->GetText().ToString();
