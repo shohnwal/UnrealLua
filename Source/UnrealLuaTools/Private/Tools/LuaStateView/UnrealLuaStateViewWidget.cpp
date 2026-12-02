@@ -422,7 +422,13 @@ TSharedPtr<SWidget> SUnrealLuaStateViewWidget::RequestContextMenuForTreeItem()
 	
 	if (item->CanBeDeleted())
 	{
-		menuBuilder.AddMenuEntry(LOCTEXT("Deletelabel", "Delete"),LOCTEXT("DeleteFileTip", "Delete Item"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItem] (){ this->NotfiyDeleteStateViewItem(weakItem);})));
+		menuBuilder.AddMenuEntry(LOCTEXT("Deletelabel", "Delete"),LOCTEXT("DeleteLuaValueTip", "Delete Value"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItem] (){ this->NotfiyDeleteStateViewItem(weakItem);})));
+	}
+	menuBuilder.AddMenuEntry(LOCTEXT("CopyLabel", "Copy"),LOCTEXT("CopyLuaValueTip", "Copy Value"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItem] (){ this->RequestCopyStateViewItem(weakItem);})));
+	
+	if (this->LuaValueClipboard.IsValid() && item->IsTableValue())
+	{
+		menuBuilder.AddMenuEntry(LOCTEXT("PasteLabel", "Paste"),LOCTEXT("CopyLuaValueTip", "Paste Value"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItem] (){ this->RequestPasteStateViewItem(weakItem);})));
 	}
 
 	return menuBuilder.MakeWidget();
@@ -440,5 +446,41 @@ void SUnrealLuaStateViewWidget::NotfiyDeleteStateViewItem(const TWeakPtr<FUnreal
 		this->LuaStateViewTree->RequestTreeRefresh();
 	}
 	toDelete.Pin()->Delete();
+}
+
+void SUnrealLuaStateViewWidget::RequestCopyStateViewItem(const TWeakPtr<FUnrealLuaStateViewKeyValueEntry>& toCopy)
+{
+	if (!toCopy.IsValid())
+	{
+		return;
+	}
+	TSharedPtr<FUnrealLuaStateViewKeyValueEntry> toCopyItem = toCopy.Pin();
+	this->LuaValueClipboard = nullptr;
+	this->LuaValueClipboard.Reset(new FLuaValue(toCopyItem->GetValue()));
+}
+
+void SUnrealLuaStateViewWidget::RequestPasteStateViewItem(const TWeakPtr<FUnrealLuaStateViewKeyValueEntry>& parentToInsertAt)
+{
+	if (!this->LuaValueClipboard.IsValid())
+	{
+		return;
+	}
+	if (!parentToInsertAt.IsValid())
+	{
+		return;
+	}
+	TSharedPtr<FUnrealLuaStateViewKeyValueEntry> parent = parentToInsertAt.Pin();
+	if (!parent->IsTableValue())
+	{
+		return;
+	}
+	sol::table tbl = parent->GetValue<FLuaTableHandle>().GetTable();
+	if (!tbl.valid())
+	{
+		return;
+	}
+	tbl[0] = this->LuaValueClipboard.Get()->GetValue(tbl.lua_state());
+	this->LuaValueClipboard.Reset();
+	
 }
 #undef LOCTEXT_NAMESPACE

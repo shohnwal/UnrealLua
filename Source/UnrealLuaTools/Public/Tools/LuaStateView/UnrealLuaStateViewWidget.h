@@ -43,10 +43,13 @@ public:
 	void NotifyWatchedLuaValueDead(TSharedRef<SWidget> deadValueWidget);
 	TSharedPtr<SWidget> RequestContextMenuForTreeItem();
 	void NotfiyDeleteStateViewItem(const TWeakPtr<FUnrealLuaStateViewKeyValueEntry>& toDelete);
+	void RequestCopyStateViewItem(const TWeakPtr<FUnrealLuaStateViewKeyValueEntry>& toCopy);
+	void RequestPasteStateViewItem(const TWeakPtr<FUnrealLuaStateViewKeyValueEntry>& parentToInsertAt);
 
 	TSharedPtr<SSplitter> VerticalBodySplitter = {};
 	TSharedPtr<STreeView<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>>> LuaStateViewTree = {};
 	TArray<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>> LuaStateViewRoot = {};
 	TArray<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>> LuaStateTables = {};
 	TSharedPtr<SVerticalBox> WatchedItemsList = {};
+	TUniquePtr<FLuaValue> LuaValueClipboard = {};
 };
