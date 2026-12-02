@@ -21,6 +21,7 @@ public:
 	virtual void NotifyMainMenuButtonClicked_Implementation() override;
 
 	virtual void InitializeTool() override;
+	virtual void Shutdown() override;
 	
 	TSharedPtr<SUnrealLuaStateViewWidget> LuaStateViewWidget = {}; 
 };

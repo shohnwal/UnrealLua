@@ -108,20 +108,23 @@ struct FUnrealLuaStateViewKeyValueEntry : TSharedFromThis<FUnrealLuaStateViewKey
 	
 	sol::object Access() const;
 	sol::object GetParentLuaObject() const;
+	bool CanBeDeleted() const;
+	void Delete();
+	TSharedPtr<FUnrealLuaStateViewKeyValueEntry> GetParent() const;
+	void RemoveChild(TSharedRef<FUnrealLuaStateViewKeyValueEntry> child);
+	void DeleteLuaValue();
 
 private:
 	bool CheckRootPath();
 	
-	void MarkDirty();
-	
 	bool TickTableUpdate(sol::state_view& lua);
 	bool TickPrimitiveUpdate(const sol::state_view& Lua);
 	
+	TArray<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>> Children = {};
 	FUnrealLuaStateViewLuaItem Key = {};
 	FUnrealLuaStateViewLuaItem Value = {};
 	TWeakPtr<FUnrealLuaStateViewKeyValueEntry> Parent = nullptr;
-	TArray<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>> Children = {};
+	sol::this_state Lua = nullptr;
 	bool bIsGlobalTable = false;
 	bool bNeedsToUpdate = false;
-	sol::this_state Lua = nullptr;
 };

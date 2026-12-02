@@ -34,7 +34,7 @@ public:
 	virtual bool RequiresTick_Implementation() override;
 	
 	void SetWatchedObject(UObject* watchedObject);
-	
+
 	UPROPERTY()
 	TObjectPtr<UUnrealLuaUserWidget> CursorWidget = nullptr;
 	UPROPERTY()

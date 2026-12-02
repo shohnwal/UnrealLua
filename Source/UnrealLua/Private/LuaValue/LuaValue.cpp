@@ -1374,11 +1374,6 @@ sol::object FLuaValue::GetValue(sol::this_state lua) const
 		}
 	case LuaValueData::IndexOfType<FLuaScriptStruct>():
 		{
-			constexpr int32 s = sizeof(sol::object);
-			constexpr int32 r = sizeof(sol::reference);
-			constexpr int32 b = sizeof(sol::basic_reference<false>);
-			constexpr int32 sl = sizeof(sol::stateless_reference);
-			constexpr int32 i = sizeof(int);
 			const FLuaScriptStruct& ref = this->GetData().Get<FLuaScriptStruct>();
 			result = sol::object(lua, sol::in_place_type<FLuaScriptStruct>, ref);
 			break;
@@ -1422,7 +1417,7 @@ sol::object FLuaValue::GetValue(sol::this_state lua) const
 	case LuaValueData::IndexOfType<FLuaTableHandle>():
 		{
 			const FLuaTableHandle& ref = this->Get<FLuaTableHandle>();
-			result = sol::object(lua, ref.GetTable());
+			result = ref.GetTable();
 			break;
 		}
 	case LuaValueData::IndexOfType<sol::function>():

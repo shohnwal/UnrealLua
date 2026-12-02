@@ -6,17 +6,21 @@
 #include "SlateOptMacros.h"
 #include "SPinValueInspector.h"
 #include "Containers/SortedSet.h"
+#include "Framework/MultiBox/MultiBoxBuilder.h"
 #include "LuaContext/ScopedLuaContext.h"
 #include "Session/LuaToolsSession.h"
+#include "Session/UnrealLuaToolsSession.h"
 #include "Tools/LuaStateView/UnrealLuaStateViewKeyValueEntry.h"
 #include "Tools/LuaStateView/WatchedUnrealLuaStateViewValue.h"
 #include "Tools/ObjectInspector/SLuaScriptValueEditor.h"
 #include "Tools/ObjectInspector/SUnrealLuaObjectInspector.h"
+#include "Tools/ObjectInspector/UnrealLuaObjectInspectorTool.h"
 #include "UIWidgets/SMultiLineEditableTextBoxEx.h"
 #include "utility/is_integer.hpp"
 #include "Utility/WidgetStyles.h"
 #include "Widgets/Layout/SSpacer.h"
 
+#define LOCTEXT_NAMESPACE "UnrealLuaTools"
 BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
 void SUnrealLuaStateViewWidget::Construct(const FArguments& InArgs)
 {
@@ -58,7 +62,7 @@ void SUnrealLuaStateViewWidget::Construct(const FArguments& InArgs)
 						return TEXT("nullptr");
 					})
 					//.OnSelectionChanged(this, &SUnrealLuaStateViewWidget::NotifySelectionChanged)
-					//.OnContextMenuOpening(this, &SUnrealLuaStateViewWidget::RequestContextMenu)
+					.OnContextMenuOpening(this, &SUnrealLuaStateViewWidget::RequestContextMenuForTreeItem)
 					//.OnItemsRebuilt(this, &SUnrealLuaStateViewWidget::NotifyFileTreeRebuilt)
 					//.OnMouseButtonClick(this, &SUnrealLuaStateViewWidget::NotifyTreeItemClicked)
 					.OnMouseButtonDoubleClick(this, &SUnrealLuaStateViewWidget::NotifyTreeItemDoubleClicked)
@@ -84,12 +88,14 @@ void SUnrealLuaStateViewWidget::Tick(const FGeometry& AllottedGeometry, const do
 	
 	if (!this->Session.IsValid())
 	{
+		LUA_LOG("session not valid")
 		return;
 	}
 	
 	auto ctx = this->Session->GetScopedLuaContext();
 	if (!ctx.IsValid())
 	{
+		LUA_LOG("ctx not valid")
 		return;
 	}
 	
@@ -352,6 +358,8 @@ void SUnrealLuaStateViewWidget::WatchValue(const TSharedPtr<FUnrealLuaStateViewK
 	[
 		SNew(SWatchedUnrealLuaStateViewValue)
 		.WatchedValueEntry(entry)
+		.OnUObjectSelected(this, &SUnrealLuaStateViewWidget::NotifyWatchedUObjectValueSelected)
+		.OnLuaValueDead(this, &SUnrealLuaStateViewWidget::NotifyWatchedLuaValueDead)
 		//.LuaScriptValue(&value)
 		//.OnRequestEditValue(this, &SUnrealLuaObjectInspector::NotifyRequestEditLuaScriptValue)
 		//.OnSelectUObject(this, &SUnrealLuaObjectInspector::NotifySelectUObjectFromLuaScriptValueKey)
@@ -362,3 +370,75 @@ void SUnrealLuaStateViewWidget::WatchValue(const TSharedPtr<FUnrealLuaStateViewK
 	.HAlign(HAlign_Fill)
 	.VAlign(VAlign_Top);
 }
+
+void SUnrealLuaStateViewWidget::NotifyWatchedUObjectValueSelected(UObject* selected)
+{
+	if (!this->Session.IsValid())
+	{
+		return;
+	}
+	ILuaToolsSession* session = this->Session.Get();
+	if (session->GetSessionType() != ELuaToolsSessionType::Game)
+	{
+		return;
+	}
+	UUnrealLuaToolsSession* gameSession = Cast<UUnrealLuaToolsSession>(session->_getUObject());
+	if (!gameSession)
+	{
+		return;
+	}
+	gameSession->GetTool<UUnrealLuaObjectInSpectorTool>()->SetWatchedObject(selected);
+}
+
+void SUnrealLuaStateViewWidget::NotifyWatchedLuaValueDead(TSharedRef<SWidget> deadValueWidget)
+{
+	this->WatchedItemsList->RemoveSlot(deadValueWidget);
+}
+
+TSharedPtr<SWidget> SUnrealLuaStateViewWidget::RequestContextMenuForTreeItem()
+{
+	TArray<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>> selecteditems = this->LuaStateViewTree->GetSelectedItems();
+	if (selecteditems.IsEmpty())
+	{
+		return nullptr;
+	}
+	TSharedPtr<FUnrealLuaStateViewKeyValueEntry> item = selecteditems[0];
+	verify(item.IsValid());
+	const FLuaValue& luaVal = item->GetValue();
+
+	TWeakPtr<FUnrealLuaStateViewKeyValueEntry> weakItem = item;
+	FMenuBuilder menuBuilder{true, nullptr};
+	menuBuilder.BeginSection(NAME_None, {});
+	menuBuilder.EndSection();
+	
+	if (luaVal.IsType<FLuaTableHandle>())
+	{
+
+	}
+	else
+	{
+		
+	}
+	
+	if (item->CanBeDeleted())
+	{
+		menuBuilder.AddMenuEntry(LOCTEXT("Deletelabel", "Delete"),LOCTEXT("DeleteFileTip", "Delete Item"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItem] (){ this->NotfiyDeleteStateViewItem(weakItem);})));
+	}
+
+	return menuBuilder.MakeWidget();
+}
+
+void SUnrealLuaStateViewWidget::NotfiyDeleteStateViewItem(const TWeakPtr<FUnrealLuaStateViewKeyValueEntry>& toDelete)
+{
+	if (!toDelete.IsValid())
+	{
+		return;
+	}
+	TSharedPtr<FUnrealLuaStateViewKeyValueEntry> item = toDelete.Pin();
+	if (this->LuaStateViewTree->IsItemVisible(item))
+	{
+		this->LuaStateViewTree->RequestTreeRefresh();
+	}
+	toDelete.Pin()->Delete();
+}
+#undef LOCTEXT_NAMESPACE

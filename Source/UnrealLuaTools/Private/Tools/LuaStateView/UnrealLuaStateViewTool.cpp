@@ -44,3 +44,14 @@ void UUnrealLuaStateViewTool::InitializeTool()
 	
 	this->LuaStateViewWidget = scriptEditorWindow;
 }
+
+void UUnrealLuaStateViewTool::Shutdown()
+{
+	if (this->LuaStateViewWidget.IsValid())
+	{
+		this->LuaStateViewWidget->Shutdown();
+	}
+	this->LuaStateViewWidget = nullptr;
+	Super::Shutdown();
+	Super::Shutdown();
+}

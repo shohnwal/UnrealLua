@@ -7,6 +7,7 @@
 #include "UIWidgets/GamescreenDockableWindowWidget.h"
 #include "Widgets/Views/STreeView.h"
 
+class SWatchedUnrealLuaStateViewValue;
 struct FUnrealLuaStateViewKeyValueEntry;
 class SMultiLineEditableTextBoxEx;
 class SLuaScriptValueEditor;
@@ -36,9 +37,13 @@ public:
 
 	void NotifyTreeItemDoubleClicked(TSharedPtr<FUnrealLuaStateViewKeyValueEntry> entry);
 	void NotifyItemExpansionChanged(TSharedPtr<FUnrealLuaStateViewKeyValueEntry> entry, bool aboutToExpand);
-	
+
 	void WatchValue(const TSharedPtr<FUnrealLuaStateViewKeyValueEntry>& entry);
-	
+	void NotifyWatchedUObjectValueSelected(UObject* selected);
+	void NotifyWatchedLuaValueDead(TSharedRef<SWidget> deadValueWidget);
+	TSharedPtr<SWidget> RequestContextMenuForTreeItem();
+	void NotfiyDeleteStateViewItem(const TWeakPtr<FUnrealLuaStateViewKeyValueEntry>& toDelete);
+
 	TSharedPtr<SSplitter> VerticalBodySplitter = {};
 	TSharedPtr<STreeView<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>>> LuaStateViewTree = {};
 	TArray<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>> LuaStateViewRoot = {};

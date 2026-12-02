@@ -36,7 +36,7 @@ enum class EDockableWindowWidgetOnCloseExternalWindowBehavior : uint8
 
 enum class EDockableWindowWidgetOnCloseGameScreenWidgetBehavior : uint8
 {
-	Hide,
+	Hide, 
 	Remove
 };
 

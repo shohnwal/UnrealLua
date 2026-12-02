@@ -2,16 +2,14 @@
 #include "UnrealLua.h"
 
 FUnrealLuaStateViewKeyValueEntry::FUnrealLuaStateViewKeyValueEntry()
-	: Key()
 {
 }
 
 FUnrealLuaStateViewKeyValueEntry::FUnrealLuaStateViewKeyValueEntry(TSharedPtr<FUnrealLuaStateViewKeyValueEntry> parent, const sol::object& key, const sol::object& value)
-	: Key(), Value(), Parent(parent), Children()
+	: Parent(parent)
 {
 	this->Key.SetValue(key, "");
 	this->Value.SetValue(value, "");
-	this->MarkDirty();
 }
 
 FString FUnrealLuaStateViewKeyValueEntry::GetKeyDisplyName() const
@@ -148,7 +146,7 @@ void FUnrealLuaStateViewKeyValueEntry::Invalidate()
 
 sol::object FUnrealLuaStateViewKeyValueEntry::Access() const
 {
-	return sol::nil;
+	return this->Value.GetValue().GetValue(this->Lua);
 }
 
 sol::object FUnrealLuaStateViewKeyValueEntry::GetParentLuaObject() const
@@ -167,16 +165,44 @@ sol::object FUnrealLuaStateViewKeyValueEntry::GetParentLuaObject() const
 	{
 		return sol::nil;
 	}
-	if (parentObj.get_type() == sol::type::table)
+	return parentObj;
+}
+
+bool FUnrealLuaStateViewKeyValueEntry::CanBeDeleted() const
+{
+	return !this->bIsGlobalTable;
+}
+
+void FUnrealLuaStateViewKeyValueEntry::Delete()
+{
+	TSharedPtr<FUnrealLuaStateViewKeyValueEntry> parent = this->GetParent();
+	
+	sol::object parentLuaObj = this->GetParentLuaObject();
+	
+	if (parentLuaObj.valid())
 	{
-		sol::table tbl = parentObj;
-		if (!tbl.valid())
+		if (parentLuaObj.get_type() == sol::type::table)
 		{
-			return sol::nil;
+			sol::table tbl = parentLuaObj.as<sol::table>();
+			verify(tbl.valid())
+			tbl[&this->GetKey()] = sol::nil;
+			verify(!tbl[&this->GetKey()].valid());
 		}
-		return tbl[this->GetKey()];
 	}
-	return sol::nil;
+	auto thisShared = this->AsShared(); 
+	parent->RemoveChild(thisShared);
+	this->Parent = nullptr;
+}
+
+TSharedPtr<FUnrealLuaStateViewKeyValueEntry> FUnrealLuaStateViewKeyValueEntry::GetParent() const
+{
+	return this->Parent.Pin();
+}
+
+void FUnrealLuaStateViewKeyValueEntry::RemoveChild(TSharedRef<FUnrealLuaStateViewKeyValueEntry> child)
+{
+	verify(child->GetParent() == this->AsShared());
+	this->Children.Remove(child);
 }
 
 bool FUnrealLuaStateViewKeyValueEntry::TickTableUpdate(sol::state_view& lua)
@@ -187,8 +213,6 @@ bool FUnrealLuaStateViewKeyValueEntry::TickTableUpdate(sol::state_view& lua)
 	if (!tbl.valid())
 	{
 		//table itself is not valid anymore
-		LUA_LOG_WARNING("table %s no longer valid", *this->GetKeyDisplyName())
-		this->MarkDirty();
 		return false;
 	}
 	bool isDirty = false;
@@ -198,7 +222,6 @@ bool FUnrealLuaStateViewKeyValueEntry::TickTableUpdate(sol::state_view& lua)
 		auto child = *childIt;
 		if (!child.IsValid())
 		{
-			LUA_LOG_WARNING("table %s has invalid child longer valid", *this->GetKeyDisplyName())
 			childIt.RemoveCurrent();
 			isDirty = true;
 			continue;
@@ -206,7 +229,6 @@ bool FUnrealLuaStateViewKeyValueEntry::TickTableUpdate(sol::state_view& lua)
 		sol::object keyobj = child->GetKey().GetValue(lua.lua_state());
 		if (!tbl[keyobj].valid())
 		{
-			LUA_LOG_WARNING("table %s has nil child %s", *this->GetKeyDisplyName(), *child->GetKeyDisplyName())
 			childIt.RemoveCurrent();
 			isDirty = true;
 			continue;
@@ -234,45 +256,36 @@ bool FUnrealLuaStateViewKeyValueEntry::TickTableUpdate(sol::state_view& lua)
 	
 	if (isDirty)
 	{
-		LUA_LOG_WARNING("marking table %s as dirty", *this->GetKeyDisplyName())
-		this->MarkDirty();
 	}
 	return !isDirty;
 }
 
 bool FUnrealLuaStateViewKeyValueEntry::TickPrimitiveUpdate(const sol::state_view& lua)
 {
-	TSharedPtr<FUnrealLuaStateViewKeyValueEntry> parent = this->Parent.Pin();
-	if (!parent->IsTableValue())
-	{
-		LUA_LOG_WARNING("primitive %s not in table", *this->GetKeyDisplyName());
-		this->MarkDirty();
-		parent->MarkDirty();
-		return false;
-	}
-
-	sol::table tbl = parent->GetValue<FLuaTableHandle>().GetTable();
-	if (!tbl.valid())
-	{
-		LUA_LOG_WARNING("primitive %s parent table invalid", *this->GetKeyDisplyName());
-		this->MarkDirty();
-		parent->MarkDirty();
-		return false;
-	}
-	
-	sol::object obj = tbl[this->Key];
+	sol::table obj = this->GetParentLuaObject();
 	if (!obj.valid())
 	{
-		this->MarkDirty();
-		parent->MarkDirty();
 		return false;
 	}
-	FLuaValue currentVal{obj};
+	if (obj.get_type() != sol::type::table)
+	{
+		return false;
+	}
+	sol::table tbl = obj.as<sol::table>();
+	if (!tbl.valid())
+	{
+		return false;
+	}
+	sol::object val = tbl[&this->GetKey()];
+	if (!val.valid())
+	{
+		this->GetParent()->RemoveChild(this->AsShared());
+		return false;
+	}
+	FLuaValue currentVal{val};
 	if (currentVal != this->Value.GetValue())
 	{
 		this->Value.LuaValue = currentVal;
-		this->MarkDirty();
-		parent->MarkDirty();
 		return false;
 	}
 	return true;
@@ -292,8 +305,3 @@ bool FUnrealLuaStateViewKeyValueEntry::CheckRootPath()
 	}
 	return parent->CheckRootPath();
 }
-
-void FUnrealLuaStateViewKeyValueEntry::MarkDirty()
-{
-}
-
