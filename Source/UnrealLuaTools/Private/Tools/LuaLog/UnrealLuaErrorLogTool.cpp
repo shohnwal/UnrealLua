@@ -43,7 +43,7 @@ void UUnrealLuaLogTool::InitializeTool()
 	.InitiallyHidden(true)
 	.StartAsWindow(false)
 	.AllowViewModeSwitch(true)
-	.DockingMode(EDockableWindowDockingMode::DockCenter);
+	.DockingMode(EDockableWindowDockingMode::DockBottom);
 	
 	this->LuaLogWidget = scriptEditorWindow;
 }

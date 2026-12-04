@@ -7,6 +7,7 @@
 #include "UObject/Interface.h"
 #include "LuaToolsSession.generated.h"
 
+enum class EDockableWindowDockingMode : uint8;
 class SGamescreenDockableWindowWidget;
 class SConstraintCanvas;
 class UGameInstance;
@@ -37,13 +38,12 @@ public:
 	virtual UGameViewportClient* GetViewportClient() const = 0;
 	virtual UGameInstance* GetGameInstance() const = 0;
 	virtual TSharedPtr<SConstraintCanvas> GetCanvas() const = 0;
-	virtual TSharedPtr<SOverlay> GetLeftOverlay() const = 0;
-	virtual TSharedPtr<SOverlay> GetRightOverlay() const = 0;
-	virtual TSharedPtr<SOverlay> GetCenterOverlay() const = 0;
+	virtual void DockWidgetAt(TSharedPtr<SGamescreenDockableWindowWidget> widget, EDockableWindowDockingMode location) = 0;
 	virtual FOnInputKeySignature& GetOninputKeyEvent() = 0;
 	virtual TSharedPtr<FScopedLuaContext> GetScopedLuaContext() const = 0;
 	virtual ELuaToolsSessionType GetSessionType() const = 0;
 	virtual void AddInputModeOverride(TSharedRef<SGamescreenDockableWindowWidget> widget) = 0;
 	virtual void RemoveInputModeOverride(TSharedRef<SGamescreenDockableWindowWidget> widget) = 0;
 	UWorld* GetWorld() const;
+	virtual void RemoveDockedWidget(TSharedRef<SGamescreenDockableWindowWidget> toRemove, EDockableWindowDockingMode dockingMode) = 0;
 };

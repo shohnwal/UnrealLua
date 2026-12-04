@@ -329,10 +329,6 @@ void SUnrealLuaStateViewWidget::NotifyTreeItemDoubleClicked(TSharedPtr<FUnrealLu
 		this->LuaStateViewTree->SetItemExpansion(entry, !isExpanded);
 		return;
 	}
-	else if (entry->IsPrimitivevalue())
-	{
-		this->WatchValue(entry);
-	}
 }
 
 void SUnrealLuaStateViewWidget::NotifyItemExpansionChanged(TSharedPtr<FUnrealLuaStateViewKeyValueEntry> entry, bool aboutToExpand)
@@ -345,6 +341,10 @@ void SUnrealLuaStateViewWidget::NotifyItemExpansionChanged(TSharedPtr<FUnrealLua
 
 void SUnrealLuaStateViewWidget::WatchValue(const TSharedPtr<FUnrealLuaStateViewKeyValueEntry>& entry)
 {
+	if (!entry.IsValid())
+	{
+		return;
+	}
 	FChildren* children = this->WatchedItemsList->GetChildren(); 
 	for (int32 index = 0; index < children->Num(); index++)
 	{
@@ -410,6 +410,8 @@ TSharedPtr<SWidget> SUnrealLuaStateViewWidget::RequestContextMenuForTreeItem()
 	FMenuBuilder menuBuilder{true, nullptr};
 	menuBuilder.BeginSection(NAME_None, {});
 	menuBuilder.EndSection();
+	
+	menuBuilder.AddMenuEntry(LOCTEXT("WatchLabel", "Watch"),LOCTEXT("WatchLuaValueTip", "Watch Value"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItem] (){ this->WatchValue(weakItem.Pin());})));
 	
 	if (luaVal.IsType<FLuaTableHandle>())
 	{

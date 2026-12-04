@@ -63,9 +63,8 @@ public:
 	virtual UGameInstance* GetGameInstance() const override;
 	virtual FOnInputKeySignature& GetOninputKeyEvent() override;
 	TSharedPtr<SConstraintCanvas> GetCanvas() const;
-	virtual TSharedPtr<SOverlay> GetLeftOverlay() const override;
-	virtual TSharedPtr<SOverlay> GetRightOverlay() const override;
-	virtual TSharedPtr<SOverlay> GetCenterOverlay() const override;
+	virtual void DockWidgetAt(TSharedPtr<SGamescreenDockableWindowWidget> widget, EDockableWindowDockingMode location) override;
+	virtual void RemoveDockedWidget(TSharedRef<SGamescreenDockableWindowWidget> toRemove, EDockableWindowDockingMode dockingMode) override;
 
 	UPROPERTY(VisibleAnywhere, Category = "UnrealLua")
 	TWeakObjectPtr<UGameViewportClient> GameViewportClient = nullptr;
@@ -85,7 +84,10 @@ public:
 	
 	FOnInputKeySignature OnInputKeyEvent = {};
 	TSharedPtr<SOverlay> LeftOverlay = {};
-	TSharedPtr<SOverlay> CenterOverlay = {};
 	TSharedPtr<SOverlay> RightOverlay = {};
-	TSharedPtr<SSplitter> ScreenSplitter = {};
+	TSharedPtr<SOverlay> TopOverlay = {};
+	TSharedPtr<SOverlay> CenterOverlay = {};
+	TSharedPtr<SOverlay> BottomOverlay = {};
+	TSharedPtr<SSplitter> HorizontalScreenSplitter = {};
+	TSharedPtr<SSplitter> CenterVerticalScreenSplitter = {};
 };

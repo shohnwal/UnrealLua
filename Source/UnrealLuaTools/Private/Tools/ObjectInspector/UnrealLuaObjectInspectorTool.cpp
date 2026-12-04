@@ -141,5 +141,5 @@ bool UUnrealLuaObjectInSpectorTool::RequiresTick_Implementation()
 
 void UUnrealLuaObjectInSpectorTool::SetWatchedObject(UObject* watchedObject)
 {
-	this->ObjectWatcherWidget->SetWatchedUObject(watchedObject);
+	this->ObjectWatcherWidget->SelectMainObject(watchedObject);
 }

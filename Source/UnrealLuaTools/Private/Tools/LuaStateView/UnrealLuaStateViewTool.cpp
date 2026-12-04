@@ -40,7 +40,7 @@ void UUnrealLuaStateViewTool::InitializeTool()
 	.InitiallyHidden(true)
 	.StartAsWindow(false)
 	.AllowViewModeSwitch(true)
-	.DockingMode(EDockableWindowDockingMode::DockCenter);
+	.DockingMode(EDockableWindowDockingMode::DockBottom);
 	
 	this->LuaStateViewWidget = scriptEditorWindow;
 }

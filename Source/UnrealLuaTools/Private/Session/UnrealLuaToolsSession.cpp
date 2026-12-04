@@ -44,6 +44,8 @@ void UUnrealLuaToolsSession::NotifyGameInstanceStart(UGameInstance* gameInstance
 	
 	this->MainCanvas = SNew(SConstraintCanvas);
 	this->LeftOverlay = SNew(SOverlay);
+	this->BottomOverlay = SNew(SOverlay);
+	this->TopOverlay = SNew(SOverlay);
 	this->CenterOverlay = SNew(SOverlay);
 	this->RightOverlay = SNew(SOverlay);
 	
@@ -51,7 +53,13 @@ void UUnrealLuaToolsSession::NotifyGameInstanceStart(UGameInstance* gameInstance
 		.SetHandleNormalBrush(FSlateNoResource())
 		.SetHandleHighlightBrush(FSlateNoResource());
 	
-	this->ScreenSplitter = SNew(SSplitter).Orientation(EOrientation::Orient_Horizontal)
+	this->CenterVerticalScreenSplitter = SNew(SSplitter).Orientation(EOrientation::Orient_Vertical)
+	.Style(&InvisibleSplitterStyle)
+	.ResizeMode(ESplitterResizeMode::Fill)
+	.HitDetectionSplitterHandleSize(0)
+	.PhysicalSplitterHandleSize(0.0f);
+		
+	this->HorizontalScreenSplitter = SNew(SSplitter).Orientation(EOrientation::Orient_Horizontal)
 	.Style(&InvisibleSplitterStyle)
 	.ResizeMode(ESplitterResizeMode::Fill)
 	.HitDetectionSplitterHandleSize(0)
@@ -69,7 +77,7 @@ void UUnrealLuaToolsSession::NotifyGameInstanceStart(UGameInstance* gameInstance
 	.Value(1.0f)
 	[
 		// Center
-		this->CenterOverlay.ToSharedRef()
+		CenterVerticalScreenSplitter.ToSharedRef()
 	]
 	+ SSplitter::Slot()
 	.MinSize(0)
@@ -79,8 +87,27 @@ void UUnrealLuaToolsSession::NotifyGameInstanceStart(UGameInstance* gameInstance
 		// Right side
 		this->RightOverlay.ToSharedRef()
 	];
+
+	CenterVerticalScreenSplitter->AddSlot()
+	.MinSize(0)
+	.Value(1.0f)
+	[
+		this->TopOverlay.ToSharedRef()
+	];
+	CenterVerticalScreenSplitter->AddSlot()
+	.MinSize(0)
+	.Value(1.0f)
+	[
+		this->CenterOverlay.ToSharedRef()
+	];
+	CenterVerticalScreenSplitter->AddSlot()
+	.MinSize(0)
+	.Value(1.0f)
+	[
+		this->BottomOverlay.ToSharedRef()
+	];
 			
-	this->GameViewportClient->AddViewportWidgetContent(this->ScreenSplitter.ToSharedRef());
+	this->GameViewportClient->AddViewportWidgetContent(this->HorizontalScreenSplitter.ToSharedRef());
 	this->GameViewportClient->AddViewportWidgetContent(this->MainCanvas.ToSharedRef());
 	
 	this->MainMenu = SNew(SUnrealLuaMainMenu)
@@ -268,6 +295,68 @@ TSharedPtr<SConstraintCanvas> UUnrealLuaToolsSession::GetCanvas() const
 	return this->MainCanvas;
 }
 
+void UUnrealLuaToolsSession::DockWidgetAt(TSharedPtr<SGamescreenDockableWindowWidget> widget, EDockableWindowDockingMode location)
+{
+	switch (location)
+	{
+	case EDockableWindowDockingMode::Draggable:
+		break;
+	case EDockableWindowDockingMode::DockLeft:
+		{
+			this->LeftOverlay->AddSlot()
+			[
+				widget.ToSharedRef()
+			];
+		}
+		break;
+	case EDockableWindowDockingMode::DockRight:
+		{
+			this->RightOverlay->AddSlot()
+			[
+				widget.ToSharedRef()
+			];
+		}
+		break;
+	case EDockableWindowDockingMode::DockBottom:
+		{
+			TPanelChildren<SOverlay::FOverlaySlot>::FScopedWidgetSlotArguments slot = this->BottomOverlay->AddSlot();
+			slot
+			.HAlign(HAlign_Fill)
+			.VAlign(VAlign_Bottom)
+			[
+				widget.ToSharedRef()
+			];
+		}
+		break;
+	default: ;
+	}
+}
+
+void UUnrealLuaToolsSession::RemoveDockedWidget(TSharedRef<SGamescreenDockableWindowWidget> toRemove, EDockableWindowDockingMode dockingMode)
+{
+	switch (dockingMode)
+	{
+	case EDockableWindowDockingMode::Draggable:
+		break;
+	case EDockableWindowDockingMode::DockLeft:
+		{
+			this->LeftOverlay->RemoveSlot(toRemove);
+		}
+		break;
+	case EDockableWindowDockingMode::DockRight:
+		{
+			this->RightOverlay->RemoveSlot(toRemove);
+		}
+		break;
+	case EDockableWindowDockingMode::DockBottom:
+		{
+			this->BottomOverlay->RemoveSlot(toRemove);
+		}
+		break;
+	default: ;
+	}
+}
+
 UUnrealLuaTool* UUnrealLuaToolsSession::GetTool(TSubclassOf<UUnrealLuaTool> toolClass) const
 {
 	return this->Tools.FindRef(toolClass);
@@ -340,19 +429,4 @@ UGameInstance* UUnrealLuaToolsSession::GetGameInstance() const
 FOnInputKeySignature& UUnrealLuaToolsSession::GetOninputKeyEvent()
 {
 	return this->OnInputKeyEvent;
-}
-
-TSharedPtr<SOverlay> UUnrealLuaToolsSession::GetLeftOverlay() const
-{
-	return this->LeftOverlay;
-}
-
-TSharedPtr<SOverlay> UUnrealLuaToolsSession::GetRightOverlay() const
-{
-	return this->RightOverlay;
-}
-
-TSharedPtr<SOverlay> UUnrealLuaToolsSession::GetCenterOverlay() const
-{
-	return this->CenterOverlay;
 }

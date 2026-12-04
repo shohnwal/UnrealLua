@@ -16,10 +16,13 @@ void SWatchedUnrealLuaStateViewValue::Construct(const FArguments& InArgs)
 {
 	TSharedPtr<FUnrealLuaStateViewKeyValueEntry> entry = InArgs._WatchedValueEntry;
 	this->KeyString = entry->GetKeyDisplyName();
+	this->OnUObjectSelected = InArgs._OnUObjectSelected;
+	this->WatchedValueEntry = InArgs._WatchedValueEntry;
+	this->OnLuaValueDead = InArgs._OnLuaValueDead; 
 	const FLuaValue& val = entry->GetValue();
 	FString valStr = val.ToStringForStructBuilderEditor();
 	FString typeStr = val.GetTypeString();
-	
+	bool bShowSelectObject = val.IsType<TObjectPtr<UObject>>();
 	ChildSlot
 	[
 		SNew(SVerticalBox)
@@ -85,7 +88,7 @@ void SWatchedUnrealLuaStateViewValue::Construct(const FArguments& InArgs)
 						SAssignNew(SelectUObjectButton, SButton)
 						.Text(FText::AsCultureInvariant("Select Object"))
 						.OnClicked(this, &SWatchedUnrealLuaStateViewValue::NotifySelectUObjectButtonClicked)
-						.Visibility(EVisibility::Collapsed)
+						.Visibility(bShowSelectObject ? EVisibility::Visible : EVisibility::Collapsed)
 					]
 					.AutoHeight()
 					.VAlign(VAlign_Center)
@@ -96,8 +99,7 @@ void SWatchedUnrealLuaStateViewValue::Construct(const FArguments& InArgs)
 		]
 		.AutoHeight()
 	];
-	this->WatchedValueEntry = InArgs._WatchedValueEntry;
-	this->OnLuaValueDead = InArgs._OnLuaValueDead;
+
 }
 END_SLATE_FUNCTION_BUILD_OPTIMIZATION
 
@@ -118,17 +120,18 @@ void SWatchedUnrealLuaStateViewValue::TickUpdate(sol::state_view& lua)
 	if (entry->IsValid())
 	{
 		//update UI
-		
-		entry->TickUpdate(lua);
 		const FLuaValue& luaValue = entry->GetValue();
 		FString valStr = luaValue.ToValueString(ELuaValueToStringFlags::StringWithParentheses);
 		FString typeStr = luaValue.GetTypeString();
 
 		this->TypeText->SetText(FText::AsCultureInvariant(typeStr));
 		this->ValueText->SetText(FText::AsCultureInvariant(valStr));
-		if (luaValue.IsType<TObjectPtr<UObject>>() && this->SelectUObjectButton->GetVisibility() != EVisibility::Visible)
+		if (luaValue.IsType<TObjectPtr<UObject>>())
 		{
-			this->SelectUObjectButton->SetVisibility(EVisibility::Visible);
+			if (this->SelectUObjectButton->GetVisibility() != EVisibility::Visible)
+			{
+				this->SelectUObjectButton->SetVisibility(EVisibility::Visible);
+			}
 		}
 		else if (this->SelectUObjectButton->GetVisibility() != EVisibility::Collapsed)
 		{

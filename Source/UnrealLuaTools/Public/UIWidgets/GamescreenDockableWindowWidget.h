@@ -51,7 +51,7 @@ enum class EDockableWindowDockingMode : uint8
 	Draggable,
 	DockLeft,
 	DockRight,
-	DockCenter
+	DockBottom
 };
 
 #define SLATE_ARGS_GameScreenDockableWindowWidgetArgs() 	SLATE_ATTRIBUTE(TScriptInterface<ILuaToolsSession>, Session) \
@@ -66,7 +66,7 @@ enum class EDockableWindowDockingMode : uint8
 	SLATE_ATTRIBUTE(bool, MirroredButtonPositions) \
 	SLATE_ARGUMENT(bool, InitiallyHidden) \
 	SLATE_ARGUMENT(bool, StartAsWindow) \
-	SLATE_ARGUMENT(EDockableWindowDockingMode, DockingMode) \
+	SLATE_ATTRIBUTE(EDockableWindowDockingMode, DockingMode) \
 	SLATE_ARGUMENT(bool, MinimizableInGameScreen) \
 	SLATE_ARGUMENT(bool, AllowViewModeSwitch)
 
@@ -134,6 +134,8 @@ public:
 	void SetHeaderTitle(FString newTitle);
 protected:
 	virtual bool HasSettings() const;
+	
+	virtual EDockableWindowDockingMode GetDefaultDockingMode() const;
 private:
 	void AddToViewport();
 	void RemoveFromViewport();
