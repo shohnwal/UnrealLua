@@ -137,7 +137,7 @@ void SUnrealLuaStateViewWidget::Tick(const FGeometry& AllottedGeometry, const do
 	{
 		for (auto item : itemsToTick)
 		{
-			if (!item->TickUpdate(lua))
+			if (item->TickUpdate(lua))
 			{
 				treeNeedsUpdating = true;
 			}
@@ -360,6 +360,7 @@ void SUnrealLuaStateViewWidget::WatchValue(const TSharedPtr<FUnrealLuaStateViewK
 		.WatchedValueEntry(entry)
 		.OnUObjectSelected(this, &SUnrealLuaStateViewWidget::NotifyWatchedUObjectValueSelected)
 		.OnLuaValueDead(this, &SUnrealLuaStateViewWidget::NotifyWatchedLuaValueDead)
+		.OnWatchedValueAction(this, &SUnrealLuaStateViewWidget::NotifyWatchedValueAction)
 		//.LuaScriptValue(&value)
 		//.OnRequestEditValue(this, &SUnrealLuaObjectInspector::NotifyRequestEditLuaScriptValue)
 		//.OnSelectUObject(this, &SUnrealLuaObjectInspector::NotifySelectUObjectFromLuaScriptValueKey)
@@ -395,6 +396,19 @@ void SUnrealLuaStateViewWidget::NotifyWatchedLuaValueDead(TSharedRef<SWidget> de
 	this->WatchedItemsList->RemoveSlot(deadValueWidget);
 }
 
+void SUnrealLuaStateViewWidget::NotifyWatchedValueAction(TWeakPtr<FUnrealLuaStateViewKeyValueEntry> entry, UnrealLuaTools::EWatchedUnrealLuaStateViewValueAction action)
+{
+	switch (action)
+	{
+	case UnrealLuaTools::EWatchedUnrealLuaStateViewValueAction::EditValue:
+		
+		break;
+	case UnrealLuaTools::EWatchedUnrealLuaStateViewValueAction::CopyValue:
+		this->RequestCopyStateViewItem(entry);
+		break;
+	}
+}
+
 TSharedPtr<SWidget> SUnrealLuaStateViewWidget::RequestContextMenuForTreeItem()
 {
 	TArray<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>> selecteditems = this->LuaStateViewTree->GetSelectedItems();
@@ -428,7 +442,7 @@ TSharedPtr<SWidget> SUnrealLuaStateViewWidget::RequestContextMenuForTreeItem()
 	}
 	menuBuilder.AddMenuEntry(LOCTEXT("CopyLabel", "Copy"),LOCTEXT("CopyLuaValueTip", "Copy Value"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItem] (){ this->RequestCopyStateViewItem(weakItem);})));
 	
-	if (this->LuaValueClipboard.IsValid() && item->IsTableValue())
+	if (item->IsTableValue() && this->Session.Get()->GetClipboardValue())
 	{
 		menuBuilder.AddMenuEntry(LOCTEXT("PasteLabel", "Paste"),LOCTEXT("CopyLuaValueTip", "Paste Value"), FSlateIcon(),FUIAction(FExecuteAction::CreateSPLambda(this, [this, weakItem] (){ this->RequestPasteStateViewItem(weakItem);})));
 	}
@@ -457,13 +471,13 @@ void SUnrealLuaStateViewWidget::RequestCopyStateViewItem(const TWeakPtr<FUnrealL
 		return;
 	}
 	TSharedPtr<FUnrealLuaStateViewKeyValueEntry> toCopyItem = toCopy.Pin();
-	this->LuaValueClipboard = nullptr;
-	this->LuaValueClipboard.Reset(new FLuaValue(toCopyItem->GetValue()));
+	this->Session.Get()->SetClipboardValue(&toCopyItem->GetValue());
 }
 
 void SUnrealLuaStateViewWidget::RequestPasteStateViewItem(const TWeakPtr<FUnrealLuaStateViewKeyValueEntry>& parentToInsertAt)
 {
-	if (!this->LuaValueClipboard.IsValid())
+	const FLuaValue* clipBoardValue = this->Session->GetClipboardValue();
+	if (!clipBoardValue)
 	{
 		return;
 	}
@@ -481,8 +495,6 @@ void SUnrealLuaStateViewWidget::RequestPasteStateViewItem(const TWeakPtr<FUnreal
 	{
 		return;
 	}
-	tbl[0] = this->LuaValueClipboard.Get()->GetValue(tbl.lua_state());
-	this->LuaValueClipboard.Reset();
-	
+	tbl[0] = clipBoardValue->GetValue(tbl.lua_state());
 }
 #undef LOCTEXT_NAMESPACE

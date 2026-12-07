@@ -9,7 +9,7 @@
 // Add default functionality here for any ILuaToolsSession functions that are not pure virtual.
 UWorld* ILuaToolsSession::GetWorld() const
 {
-	UGameInstance* gi = this->GetGameInstance();
+	UGameInstance* gi = this->GetOwningGameInstance();
 	if (!gi)
 	{
 		return nullptr;

@@ -10,7 +10,12 @@
 #include "Tools/LuaStateView/UnrealLuaStateViewKeyValueEntry.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Text/STextBlock.h"
-
+ 
+namespace UnrealLuaTools::Chars
+{
+	static TCHAR RightArrowChar{0x25B6};
+	static TCHAR DownArrowChar{0x25BC};
+}
 BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
 void SWatchedUnrealLuaStateViewValue::Construct(const FArguments& InArgs)
 {
@@ -18,11 +23,15 @@ void SWatchedUnrealLuaStateViewValue::Construct(const FArguments& InArgs)
 	this->KeyString = entry->GetKeyDisplyName();
 	this->OnUObjectSelected = InArgs._OnUObjectSelected;
 	this->WatchedValueEntry = InArgs._WatchedValueEntry;
-	this->OnLuaValueDead = InArgs._OnLuaValueDead; 
+	this->OnLuaValueDead = InArgs._OnLuaValueDead;
+	this->OnValueAction = InArgs._OnWatchedValueAction;
 	const FLuaValue& val = entry->GetValue();
 	FString valStr = val.ToStringForStructBuilderEditor();
 	FString typeStr = val.GetTypeString();
 	bool bShowSelectObject = val.IsType<TObjectPtr<UObject>>();
+	
+	FString buttonString = FString::Printf(TEXT("%c %s"),UnrealLuaTools::Chars::RightArrowChar, *this->KeyString);
+	
 	ChildSlot
 	[
 		SNew(SVerticalBox)
@@ -35,7 +44,7 @@ void SWatchedUnrealLuaStateViewValue::Construct(const FArguments& InArgs)
 				SNew(SButton)
 				[
 					SAssignNew(KeyLabelText, STextBlock)
-					.Text(FText::AsCultureInvariant(this->KeyString))
+					.Text(FText::AsCultureInvariant(buttonString))
 				]
 				.OnClicked(this, &SWatchedUnrealLuaStateViewValue::ToggleContentVisbility)
 			]
@@ -59,40 +68,77 @@ void SWatchedUnrealLuaStateViewValue::Construct(const FArguments& InArgs)
 		[
 			SAssignNew(ValueContentBorder, SBorder)
 			[
-				//[Type  :         <Type>]
-				//[Value :         <value>]
-				SNew(SButton)
-				.OnClicked(this, &SWatchedUnrealLuaStateViewValue::NotifyValueContentButtonPressed)
-				.ToolTip(FSlateApplication::Get().MakeToolTip(FText::AsCultureInvariant("Click to edit value")))
-				.ButtonColorAndOpacity(FLinearColor{0.2,0.2,0.2,1})
+				SNew(SVerticalBox)
+				+SVerticalBox::Slot()
+				.AutoHeight()
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot()
+					//[Type  :         <Type>]
+					//[Value :         <value>]
+					SNew(SButton)
+					.OnClicked(this, &SWatchedUnrealLuaStateViewValue::NotifyValueContentButtonPressed)
+					.ToolTip(FSlateApplication::Get().MakeToolTip(FText::AsCultureInvariant("Click to edit value")))
+					.ButtonColorAndOpacity(FLinearColor{0.2,0.2,0.2,1})
 					[
-						SAssignNew(TypeText, STextBlock)
-						.Text(FText::AsCultureInvariant(typeStr))
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot()
+						[
+							SAssignNew(TypeText, STextBlock)
+							.Text(FText::AsCultureInvariant(typeStr))
+						]
+						.AutoHeight()
+						.VAlign(VAlign_Center)
+						.HAlign(HAlign_Left)
+						+SVerticalBox::Slot()
+						[
+							SAssignNew(ValueText, STextBlock)
+							.Text(FText::AsCultureInvariant(valStr))						
+						]
+						.AutoHeight()
+						.VAlign(VAlign_Center)
+						.HAlign(HAlign_Left)
+						+SVerticalBox::Slot()
+						[
+							SAssignNew(SelectUObjectButton, SButton)
+							.Text(FText::AsCultureInvariant("Select Object"))
+							.OnClicked(this, &SWatchedUnrealLuaStateViewValue::NotifySelectUObjectButtonClicked)
+							.Visibility(bShowSelectObject ? EVisibility::Visible : EVisibility::Collapsed)
+						]
+						.AutoHeight()
+						.VAlign(VAlign_Center)
+						.HAlign(HAlign_Fill)
 					]
-					.AutoHeight()
+				]
+				+SVerticalBox::Slot()
+				.AutoHeight()
+				[
+					SNew(SHorizontalBox)
+					+SHorizontalBox::Slot()
+					.AutoWidth()
 					.VAlign(VAlign_Center)
-					.HAlign(HAlign_Left)
-					+SVerticalBox::Slot()
+					.HAlign(HAlign_Center)
 					[
-						SAssignNew(ValueText, STextBlock)
-						.Text(FText::AsCultureInvariant(valStr))						
+						SNew(SButton)
+						.Text(FText::AsCultureInvariant("Edit"))
+						.OnClicked(this, &SWatchedUnrealLuaStateViewValue::NotifyEditValueButtonClicked)
 					]
-					.AutoHeight()
+					+SHorizontalBox::Slot()
+					.AutoWidth()
 					.VAlign(VAlign_Center)
-					.HAlign(HAlign_Left)
-					+SVerticalBox::Slot()
+					.HAlign(HAlign_Center)
 					[
-						SAssignNew(SelectUObjectButton, SButton)
-						.Text(FText::AsCultureInvariant("Select Object"))
-						.OnClicked(this, &SWatchedUnrealLuaStateViewValue::NotifySelectUObjectButtonClicked)
-						.Visibility(bShowSelectObject ? EVisibility::Visible : EVisibility::Collapsed)
+						SNew(SButton)
+						.Text(FText::AsCultureInvariant("Copy"))
+						.OnClicked(this, &SWatchedUnrealLuaStateViewValue::NotifyCopyValueButtonClicked)
 					]
-					.AutoHeight()
+					+SHorizontalBox::Slot()
+					.AutoWidth()
 					.VAlign(VAlign_Center)
-					.HAlign(HAlign_Fill)
+					.HAlign(HAlign_Center)
+					[
+						SNew(SButton)
+						.Text(FText::AsCultureInvariant("Delete"))
+						.OnClicked(this, &SWatchedUnrealLuaStateViewValue::NotifyDeleteValueButtonClicked)
+					]	
 				]
 			]
 			.Visibility(EVisibility::Collapsed)
@@ -111,13 +157,12 @@ TSharedPtr<FUnrealLuaStateViewKeyValueEntry> SWatchedUnrealLuaStateViewValue::Ge
 void SWatchedUnrealLuaStateViewValue::TickUpdate(sol::state_view& lua)
 {
 	TSharedPtr<FUnrealLuaStateViewKeyValueEntry> entry = this->GetWatchedValueEntry();
-	if (!entry.IsValid())
+	if (!entry.IsValid() || !entry->IsValid())
 	{
 		this->OnLuaValueDead.ExecuteIfBound(this->AsShared());
 		return;
 	}
-	entry->TickUpdate(lua);
-	if (entry->IsValid())
+	if (entry->TickUpdate(lua))
 	{
 		//update UI
 		const FLuaValue& luaValue = entry->GetValue();
@@ -136,11 +181,7 @@ void SWatchedUnrealLuaStateViewValue::TickUpdate(sol::state_view& lua)
 		else if (this->SelectUObjectButton->GetVisibility() != EVisibility::Collapsed)
 		{
 			this->SelectUObjectButton->SetVisibility(EVisibility::Collapsed);
-		}
-	}
-	else
-	{
-		this->OnLuaValueDead.ExecuteIfBound(this->AsShared());
+		}		
 	}
 }
 
@@ -149,10 +190,14 @@ FReply SWatchedUnrealLuaStateViewValue::ToggleContentVisbility()
 	if (this->ValueContentBorder->GetVisibility() == EVisibility::Collapsed)
 	{
 		this->ValueContentBorder->SetVisibility(EVisibility::Visible);
+		FString buttonString = FString::Printf(TEXT("%c %s"),UnrealLuaTools::Chars::DownArrowChar, *this->KeyString);
+		this->KeyLabelText->SetText(FText::AsCultureInvariant(buttonString));
 	}
 	else
 	{
 		this->ValueContentBorder->SetVisibility(EVisibility::Collapsed);
+		FString buttonString = FString::Printf(TEXT("%c %s"),UnrealLuaTools::Chars::RightArrowChar, *this->KeyString);
+		this->KeyLabelText->SetText(FText::AsCultureInvariant(buttonString));
 	}
 	return FReply::Handled();
 }
@@ -187,6 +232,27 @@ FReply SWatchedUnrealLuaStateViewValue::NotifySelectUObjectButtonClicked()
 FReply SWatchedUnrealLuaStateViewValue::NotifyCloseButtonClicked()
 {
 	this->OnLuaValueDead.ExecuteIfBound(this->AsShared());
+	return FReply::Handled();
+}
+
+FReply SWatchedUnrealLuaStateViewValue::NotifyEditValueButtonClicked()
+{
+	this->OnValueAction.ExecuteIfBound(this->WatchedValueEntry, UnrealLuaTools::EWatchedUnrealLuaStateViewValueAction::EditValue);
+	return FReply::Handled();
+}
+
+FReply SWatchedUnrealLuaStateViewValue::NotifyCopyValueButtonClicked()
+{
+	this->OnValueAction.ExecuteIfBound(this->WatchedValueEntry, UnrealLuaTools::EWatchedUnrealLuaStateViewValueAction::CopyValue);
+	return FReply::Handled();
+}
+
+FReply SWatchedUnrealLuaStateViewValue::NotifyDeleteValueButtonClicked()
+{
+	if (this->WatchedValueEntry.IsValid())
+	{
+		this->WatchedValueEntry.Pin()->Delete();
+	}
 	return FReply::Handled();
 }
 

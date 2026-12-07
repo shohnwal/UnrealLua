@@ -21,7 +21,7 @@ public:
 	void Initialize();
 
 	virtual UGameViewportClient* GetViewportClient() const override;
-	virtual UGameInstance* GetGameInstance() const override;
+	virtual UGameInstance* GetOwningGameInstance() const override { return nullptr; }
 	virtual TSharedPtr<SConstraintCanvas> GetCanvas() const override;
 	virtual FOnInputKeySignature& GetOninputKeyEvent() override;
 	virtual void DockWidgetAt(TSharedPtr<SGamescreenDockableWindowWidget> widget, EDockableWindowDockingMode location) override {};

@@ -7,6 +7,7 @@
 #include "UObject/Interface.h"
 #include "LuaToolsSession.generated.h"
 
+struct FLuaValue;
 enum class EDockableWindowDockingMode : uint8;
 class SGamescreenDockableWindowWidget;
 class SConstraintCanvas;
@@ -36,7 +37,7 @@ class UNREALLUATOOLS_API ILuaToolsSession
 public:
 	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 	virtual UGameViewportClient* GetViewportClient() const = 0;
-	virtual UGameInstance* GetGameInstance() const = 0;
+	virtual UGameInstance* GetOwningGameInstance() const { return nullptr; };
 	virtual TSharedPtr<SConstraintCanvas> GetCanvas() const = 0;
 	virtual void DockWidgetAt(TSharedPtr<SGamescreenDockableWindowWidget> widget, EDockableWindowDockingMode location) = 0;
 	virtual FOnInputKeySignature& GetOninputKeyEvent() = 0;
@@ -44,6 +45,9 @@ public:
 	virtual ELuaToolsSessionType GetSessionType() const = 0;
 	virtual void AddInputModeOverride(TSharedRef<SGamescreenDockableWindowWidget> widget) = 0;
 	virtual void RemoveInputModeOverride(TSharedRef<SGamescreenDockableWindowWidget> widget) = 0;
+	virtual void ClearClipboardValue() {}
+	virtual void SetClipboardValue(const FLuaValue* newValue) {};
+	virtual const FLuaValue* GetClipboardValue() const { return nullptr; };
 	UWorld* GetWorld() const;
 	virtual void RemoveDockedWidget(TSharedRef<SGamescreenDockableWindowWidget> toRemove, EDockableWindowDockingMode dockingMode) = 0;
 };

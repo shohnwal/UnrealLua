@@ -151,6 +151,8 @@ void UUnrealLuaToolsSession::NotifyGameInstanceStart(UGameInstance* gameInstance
 
 void UUnrealLuaToolsSession::Deinitialize()
 {
+	this->Clipboard.Reset();
+	
 	if (this->CurrentTool)
 	{
 		this->CurrentTool->DeactivateTool();
@@ -357,6 +359,29 @@ void UUnrealLuaToolsSession::RemoveDockedWidget(TSharedRef<SGamescreenDockableWi
 	}
 }
 
+void UUnrealLuaToolsSession::ClearClipboardValue()
+{
+	this->SetClipboardValue(nullptr);
+}
+
+void UUnrealLuaToolsSession::SetClipboardValue(const FLuaValue* newValue)
+{
+	this->Clipboard.Reset();
+	if (newValue != nullptr)
+	{
+		this->Clipboard.InitializeAs(*newValue);
+	}
+}
+
+const FLuaValue* UUnrealLuaToolsSession::GetClipboardValue() const
+{
+	if (!this->Clipboard.IsValid())
+	{
+		return nullptr;
+	}
+	return this->Clipboard.GetPtr();
+}
+
 UUnrealLuaTool* UUnrealLuaToolsSession::GetTool(TSubclassOf<UUnrealLuaTool> toolClass) const
 {
 	return this->Tools.FindRef(toolClass);
@@ -421,7 +446,7 @@ UGameViewportClient* UUnrealLuaToolsSession::GetViewportClient() const
 	return this->GameViewportClient.Get();
 }
 
-UGameInstance* UUnrealLuaToolsSession::GetGameInstance() const
+UGameInstance* UUnrealLuaToolsSession::GetOwningGameInstance() const
 {
 	return this->GetOuterUGameInstance();
 }

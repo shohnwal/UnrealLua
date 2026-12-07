@@ -51,6 +51,30 @@ bool FUnrealLuaStateViewKeyValueEntry::IsTableValue() const
 	return this->Value.IsType<FLuaTableHandle>();
 }
 
+bool FUnrealLuaStateViewKeyValueEntry::IsUObjectValue() const
+{
+	switch (this->Value.GetTypeIndex())
+	{
+	default:
+		return false;
+	case LuaValueData::IndexOfType<TObjectPtr<UObject>>():
+		return true;
+	} 
+}
+
+bool FUnrealLuaStateViewKeyValueEntry::IsStructValue() const
+{
+	switch (this->Value.GetTypeIndex())
+	{
+	default:
+		return false;
+	case LuaValueData::IndexOfType<FLuaScriptStruct>(): [[fallthrough]];
+	case LuaValueData::IndexOfType<FLuaInstancedStruct>(): [[fallthrough]];
+	case LuaValueData::IndexOfType<FLuaSharedStruct>():
+		return true;
+	}
+}
+
 void FUnrealLuaStateViewKeyValueEntry::SetChildren(TArray<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>> children)
 {
 	this->Children = children;
@@ -80,23 +104,23 @@ bool FUnrealLuaStateViewKeyValueEntry::IsValid() const
 	return true;
 }
 
-//returns false if list needs to update
+//returns true if list needs to update
 bool FUnrealLuaStateViewKeyValueEntry::TickUpdate(sol::state_view& lua)
 {	
 	if (!this->CheckRootPath())
 	{
-		return false;
+		return true;
 	}
 	
 	if (this->IsTableValue())
 	{
-		return this->TickTableUpdate(lua);
+		return !this->TickTableUpdate(lua);
 	}
-	else if (this->IsPrimitivevalue())
+	else if (this->IsPrimitivevalue() || this->IsUObjectValue() || this->IsStructValue())
 	{
-		return this->TickPrimitiveUpdate(lua);
+		return !this->TickPrimitiveUpdate(lua);
 	}
-	return true;
+	return false;
 }
 
 void FUnrealLuaStateViewKeyValueEntry::BuildParentChain(TArray<FLuaValue*>& keys)
@@ -262,16 +286,16 @@ bool FUnrealLuaStateViewKeyValueEntry::TickTableUpdate(sol::state_view& lua)
 
 bool FUnrealLuaStateViewKeyValueEntry::TickPrimitiveUpdate(const sol::state_view& lua)
 {
-	sol::table obj = this->GetParentLuaObject();
-	if (!obj.valid())
+	sol::table parentLuaObj = this->GetParentLuaObject();
+	if (!parentLuaObj.valid())
 	{
 		return false;
 	}
-	if (obj.get_type() != sol::type::table)
+	if (parentLuaObj.get_type() != sol::type::table)
 	{
 		return false;
 	}
-	sol::table tbl = obj.as<sol::table>();
+	sol::table tbl = parentLuaObj.as<sol::table>();
 	if (!tbl.valid())
 	{
 		return false;

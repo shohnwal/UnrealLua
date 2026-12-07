@@ -7,6 +7,11 @@
 #include "UIWidgets/GamescreenDockableWindowWidget.h"
 #include "Widgets/Views/STreeView.h"
 
+namespace UnrealLuaTools
+{
+	enum class EWatchedUnrealLuaStateViewValueAction : uint8;
+}
+
 class SWatchedUnrealLuaStateViewValue;
 struct FUnrealLuaStateViewKeyValueEntry;
 class SMultiLineEditableTextBoxEx;
@@ -41,6 +46,7 @@ public:
 	void WatchValue(const TSharedPtr<FUnrealLuaStateViewKeyValueEntry>& entry);
 	void NotifyWatchedUObjectValueSelected(UObject* selected);
 	void NotifyWatchedLuaValueDead(TSharedRef<SWidget> deadValueWidget);
+	void NotifyWatchedValueAction(TWeakPtr<FUnrealLuaStateViewKeyValueEntry> entry, UnrealLuaTools::EWatchedUnrealLuaStateViewValueAction action);
 	TSharedPtr<SWidget> RequestContextMenuForTreeItem();
 	void NotfiyDeleteStateViewItem(const TWeakPtr<FUnrealLuaStateViewKeyValueEntry>& toDelete);
 	void RequestCopyStateViewItem(const TWeakPtr<FUnrealLuaStateViewKeyValueEntry>& toCopy);
@@ -51,5 +57,4 @@ public:
 	TArray<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>> LuaStateViewRoot = {};
 	TArray<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>> LuaStateTables = {};
 	TSharedPtr<SVerticalBox> WatchedItemsList = {};
-	TUniquePtr<FLuaValue> LuaValueClipboard = {};
 };

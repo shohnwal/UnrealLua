@@ -6,7 +6,10 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Tools/UnrealLuaToolDelegates.h"
 #include "Widgets/Layout/SSplitter.h"
+#include "StructUtils/InstancedStruct.h"
+#include "LuaValue/LuaValue.h"
 #include "UnrealLuaToolsSession.generated.h"
+
 class UGameLuaContext;
 class SUnrealLuaDraggableBoxOverlay;
 class SUnrealLuaMainMenu;
@@ -60,11 +63,15 @@ public:
 	virtual void RemoveInputModeOverride(TSharedRef<SGamescreenDockableWindowWidget> widget) override;
 	
 	virtual UGameViewportClient* GetViewportClient() const override;
-	virtual UGameInstance* GetGameInstance() const override;
+	virtual UGameInstance* GetOwningGameInstance() const override;
 	virtual FOnInputKeySignature& GetOninputKeyEvent() override;
-	TSharedPtr<SConstraintCanvas> GetCanvas() const;
+	TSharedPtr<SConstraintCanvas> GetCanvas() const override;
 	virtual void DockWidgetAt(TSharedPtr<SGamescreenDockableWindowWidget> widget, EDockableWindowDockingMode location) override;
 	virtual void RemoveDockedWidget(TSharedRef<SGamescreenDockableWindowWidget> toRemove, EDockableWindowDockingMode dockingMode) override;
+	
+	virtual void ClearClipboardValue() override;
+	virtual void SetClipboardValue(const FLuaValue* newValue) override;
+	virtual const FLuaValue* GetClipboardValue() const override;
 
 	UPROPERTY(VisibleAnywhere, Category = "UnrealLua")
 	TWeakObjectPtr<UGameViewportClient> GameViewportClient = nullptr;
@@ -81,6 +88,9 @@ public:
 	FKey DebugKey = EKeys::F6;
 	
 	TArray<TWeakPtr<SGamescreenDockableWindowWidget>> InputModeOverriders = {};
+	
+	UPROPERTY(VisibleAnywhere, Category = "UnrealLua")
+	TInstancedStruct<FLuaValue> Clipboard = {};
 	
 	FOnInputKeySignature OnInputKeyEvent = {};
 	TSharedPtr<SOverlay> LeftOverlay = {};

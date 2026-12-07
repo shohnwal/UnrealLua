@@ -77,12 +77,10 @@ public:
 	
 	void ClearWatchedData();
 	void SelectMainObject(UObject* mainObject);
+private:
 	void SetWatchedUObject(UObject* newWatchedUObject);
-	bool IsValid() const;
-	UObject* GetUObject() const;
+public:
 
-	
-	
 	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
 
 	void NotifyInputKeyEvent(const FInputKeyEventArgs& inputEvent);

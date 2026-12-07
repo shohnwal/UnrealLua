@@ -6,6 +6,8 @@
 #include "Utility/UnrealLuaSimpleDelegateSignatures.h"
 #include "Widgets/SCompoundWidget.h"
 
+class SHorizontalBox;
+
 namespace sol
 {
 	class state_view;
@@ -18,15 +20,25 @@ struct FUnrealLuaStateViewKeyValueEntry;
 /**
  * 
  */
+namespace UnrealLuaTools
+{
+	enum class EWatchedUnrealLuaStateViewValueAction : uint8
+	{
+		EditValue,
+		CopyValue,
+	};
+}
 class UNREALLUATOOLS_API SWatchedUnrealLuaStateViewValue : public SCompoundWidget
 {
 public:
+	DECLARE_DELEGATE_TwoParams(FWatchedUnrealLuaStateViewValueActionDelegate, TWeakPtr<FUnrealLuaStateViewKeyValueEntry> entry, UnrealLuaTools::EWatchedUnrealLuaStateViewValueAction action)
 	SLATE_BEGIN_ARGS(SWatchedUnrealLuaStateViewValue)
 		{
 		}
 	SLATE_ARGUMENT(TSharedPtr<FUnrealLuaStateViewKeyValueEntry>, keyValueEntry)
 	SLATE_EVENT(FSimpleWidgetDelegate, OnLuaValueDead)
 	SLATE_EVENT(FSimpleUObjectNativeDelegate, OnUObjectSelected)
+	SLATE_EVENT(FWatchedUnrealLuaStateViewValueActionDelegate, OnWatchedValueAction)
 		
 	SLATE_ARGUMENT(TSharedPtr<FUnrealLuaStateViewKeyValueEntry>, WatchedValueEntry)
 	SLATE_END_ARGS()
@@ -40,6 +52,9 @@ public:
 	FReply NotifyValueContentButtonPressed();
 	FReply NotifySelectUObjectButtonClicked();
 	FReply NotifyCloseButtonClicked();
+	FReply NotifyEditValueButtonClicked();
+	FReply NotifyCopyValueButtonClicked();
+	FReply NotifyDeleteValueButtonClicked();
 	
 	TSharedPtr<STextBlock> KeyLabelText = {};
 	TSharedPtr<STextBlock> ValueText = {};
@@ -47,8 +62,10 @@ public:
 	TSharedPtr<STextBlock> TypeText = {};
 	TSharedPtr<SButton> SelectUObjectButton = {};
 	
+	FWatchedUnrealLuaStateViewValueActionDelegate OnValueAction = {};
 	FSimpleWidgetDelegate OnLuaValueDead = {};
 	FSimpleUObjectNativeDelegate OnUObjectSelected = {};
+	
 	TWeakPtr<FUnrealLuaStateViewKeyValueEntry> WatchedValueEntry = {};
 	FString KeyString = "";
 };

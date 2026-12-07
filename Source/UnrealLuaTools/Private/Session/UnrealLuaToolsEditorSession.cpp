@@ -16,11 +16,6 @@ UGameViewportClient* UUnrealLuaToolsEditorSession::GetViewportClient() const
 	return nullptr;
 }
 
-UGameInstance* UUnrealLuaToolsEditorSession::GetGameInstance() const
-{
-	return nullptr;
-}
-
 TSharedPtr<SConstraintCanvas> UUnrealLuaToolsEditorSession::GetCanvas() const
 {
 	return nullptr;

@@ -57,6 +57,8 @@ struct FUnrealLuaStateViewKeyValueEntry : TSharedFromThis<FUnrealLuaStateViewKey
 	bool CanBeExpanded() const;
 	bool IsPrimitivevalue() const;
 	bool IsTableValue() const;
+	bool IsUObjectValue() const;
+	bool IsStructValue() const;
 	void SetChildren(TArray<TSharedPtr<FUnrealLuaStateViewKeyValueEntry>> children);
 	FString GetValueDisplayName() const;
 	FString GetValueTypeName() const;

@@ -758,17 +758,6 @@ void SUnrealLuaObjectInspector::ClearWatchedData()
 	this->WatchedObject = nullptr;
 }
 
-
-bool SUnrealLuaObjectInspector::IsValid() const
-{
-	return false;
-}
-
-UObject* SUnrealLuaObjectInspector::GetUObject() const
-{
-	return nullptr;
-}
-
 void SUnrealLuaObjectInspector::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
@@ -809,7 +798,7 @@ void SUnrealLuaObjectInspector::NotifyInputKeyEvent(const FInputKeyEventArgs& in
 	{
 		return;
 	}
-	UGameInstance* gi = this->Session->GetGameInstance();
+	UGameInstance* gi = this->Session->GetOwningGameInstance();
 	UGameViewportClient* viewport = gi->GetGameViewportClient();
 	if (key.IsMouseButton() && key == EKeys::LeftMouseButton)
 	{

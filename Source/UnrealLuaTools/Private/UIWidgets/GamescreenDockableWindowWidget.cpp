@@ -415,7 +415,7 @@ void SGamescreenDockableWindowWidget::NotifyExternalWindowClosed(const TSharedRe
 
 EDockableWindowWidgetOnCloseExternalWindowBehavior SGamescreenDockableWindowWidget::GetOnCloseExternalWindowBehavior() const
 {
-	if (this->Session.IsValid() && this->Session->GetGameInstance())
+	if (this->Session.IsValid() && this->Session->GetOwningGameInstance())
 	{
 		return EDockableWindowWidgetOnCloseExternalWindowBehavior::RedockOnMainScreenAndHide;
 	}
